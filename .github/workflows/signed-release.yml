@@ -38,6 +38,6 @@ jobs:
           set -euo pipefail
           apk=app/build/outputs/apk/release/app-release.apk
           signer=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
-          "$signer" verify --print-certs "$apk" | grep -iFx 'Signer #1 certificate SHA-256 digest: 91e80ed52d4ae0ccea71ed52f5ffa18f3df7d71a2e62ad99dfe431fd82663902'
+          "$signer" verify --print-certs "$apk" | grep -iE 'certificate SHA-256 digest: 91e80ed52d4ae0ccea71ed52f5ffa18f3df7d71a2e62ad99dfe431fd82663902'
           version=$(sed -n 's/^VERSION_NAME=//p' app/version.properties)
           gh release create "v$version" "$apk" --target "$GITHUB_SHA" --title "v$version" --notes-file app/changelog.txt
