@@ -1698,6 +1698,8 @@ private fun toolIcon(name: String) = when (name) {
 }
 
 internal fun toolTitleRes(name: String): Int = when (name) {
+    "mcp_list" -> R.string.mcp_list
+    "mcp_call" -> R.string.mcp_call
     "read" -> R.string.tool_title_read
     "cat" -> R.string.tool_title_cat
     "write" -> R.string.tool_title_write

@@ -1,3 +1,2 @@
-- Incomplete code-writing requests now stop before running tools, and affected chats can continue without repeating API errors.
-- Refreshed chat, settings and updates layouts with improved controls for narrow screens and large text.
-- Chat now preserves unsent captions and existing attachments when sending or picking an image fails.
+- Connect a compatible HTTPS MCP server in AI Settings to discover and run its tools in chat.
+- Control MCP tool discovery and execution separately under Manage tools.

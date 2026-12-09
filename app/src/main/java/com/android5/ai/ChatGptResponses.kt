@@ -12,7 +12,7 @@ internal object ChatGptResponses {
     private val gson = Gson()
     data class Turn(val text: String, val calls: List<StreamToolCall>, val items: JsonArray)
 
-    fun body(model: String, messages: List<ApiMessage>, disabled: Set<String>, allowTools: Boolean): JsonObject {
+    fun body(model: String, messages: List<ApiMessage>, disabled: Set<String>, allowTools: Boolean, mcpEnabled: Boolean = false): JsonObject {
         val input = JsonArray()
         messages.filterNot { it.role == "system" }.forEach { message ->
             when {
@@ -43,7 +43,7 @@ internal object ChatGptResponses {
             addProperty("store", false); addProperty("stream", true)
             add("include", gson.toJsonTree(listOf("reasoning.encrypted_content")))
             if (allowTools) {
-                val functions = NativeTools.openAiDefinitions(disabled).map {
+                val functions = (NativeTools.openAiDefinitions(disabled) + McpClient.definitions(mcpEnabled, disabled)).map {
                     @Suppress("UNCHECKED_CAST") val function = it["function"] as Map<String, Any>
                     function + mapOf("type" to "function", "strict" to false)
                 }
@@ -79,11 +79,11 @@ internal object ChatGptResponses {
     }
 
     suspend fun turn(auth: ChatGptAuth, clientId: String, model: String, messages: List<ApiMessage>,
-                     disabled: Set<String>, allowTools: Boolean, onText: suspend (String) -> Unit): Turn {
+                     disabled: Set<String>, allowTools: Boolean, mcpEnabled: Boolean = false, onText: suspend (String) -> Unit): Turn {
         val token = auth.accessToken(clientId)
         val request = Request.Builder().url("${ChatGptOAuth.RESOURCE}/responses")
             .header("Authorization", "Bearer $token").header("Accept", "text/event-stream")
-            .post(gson.toJson(body(model, messages, disabled, allowTools)).toRequestBody("application/json".toMediaType())).build()
+            .post(gson.toJson(body(model, messages, disabled, allowTools, mcpEnabled)).toRequestBody("application/json".toMediaType())).build()
         return ChatGptHttp.use(request, clientId, guard = { auth.ensureActive(clientId) }) { response ->
             if (!response.isSuccessful) throw ChatGptHttp.failure(response)
             val source = response.body?.source() ?: error("ChatGPT sent no response")

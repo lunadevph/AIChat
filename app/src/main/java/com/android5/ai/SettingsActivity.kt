@@ -682,6 +682,7 @@ fun AISettingsSheet(settingsManager: SettingsManager, onDismiss: () -> Unit) {
     var webSearch by remember { mutableStateOf(settingsManager.webSearchEnabled) }
     var toolsEnabled by remember { mutableStateOf(settingsManager.toolsEnabled) }
     var disabledTools by remember { mutableStateOf(settingsManager.disabledTools) }
+    var mcpEndpoint by remember { mutableStateOf(settingsManager.mcpEndpoint) }
     var showToolPermissions by remember { mutableStateOf(false) }
     var showToolOutput by remember { mutableStateOf(settingsManager.showToolOutput) }
     var streamingEnabled by remember { mutableStateOf(settingsManager.streamingEnabled) }
@@ -700,6 +701,7 @@ fun AISettingsSheet(settingsManager: SettingsManager, onDismiss: () -> Unit) {
         settingsManager.showThinking = showThinking
         settingsManager.webSearchEnabled = webSearch
         settingsManager.toolsEnabled = toolsEnabled
+        if (mcpEndpoint.isBlank() || McpClient.valid(mcpEndpoint.trim())) settingsManager.mcpEndpoint = mcpEndpoint.trim()
         settingsManager.disabledTools = disabledTools
         settingsManager.showToolOutput = showToolOutput
         settingsManager.streamingEnabled = streamingEnabled
@@ -787,6 +789,13 @@ fun AISettingsSheet(settingsManager: SettingsManager, onDismiss: () -> Unit) {
                 onCheckedChange = { toolsEnabled = it }
             )
 
+            OutlinedTextField(
+                value = mcpEndpoint, onValueChange = { mcpEndpoint = it },
+                label = { Text(stringResource(R.string.mcp_endpoint)) },
+                supportingText = { Text(stringResource(R.string.mcp_hint)) },
+                isError = mcpEndpoint.isNotBlank() && !McpClient.valid(mcpEndpoint.trim()),
+                singleLine = true, modifier = Modifier.fillMaxWidth()
+            )
             OutlinedButton(onClick = { showToolPermissions = true }, enabled = toolsEnabled,
                 modifier = Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.tool_permissions_manage))

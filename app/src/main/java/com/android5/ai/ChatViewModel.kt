@@ -549,7 +549,7 @@ class ChatViewModel(application: Application, private val settingsManager: Setti
         val index = previewReply("", null)
         var lastUpdate = 0L
         val result = ChatGptResponses.turn(ChatGptAuth.get(context), id, requireNotNull(requestModel), messages,
-            settingsManager.disabledTools, allowToolCalls) { text ->
+            settingsManager.disabledTools, allowToolCalls, settingsManager.mcpEndpoint.isNotEmpty()) { text ->
             if (settingsManager.streamingEnabled && System.currentTimeMillis() - lastUpdate >= 40) {
                 lastUpdate = System.currentTimeMillis()
                 withContext(Dispatchers.Main) { loadingStatus = LoadingStatus.STREAMING; previewReply(visibleText(text, true), null) }
@@ -571,7 +571,7 @@ class ChatViewModel(application: Application, private val settingsManager: Setti
         val isGoogle = (requestProvider ?: settingsManager.selectedProvider) == "Google"
         val apiMessages = withContext(Dispatchers.IO) { buildApiMessages(searchGrounding, toolResults, correction) }
         val hasToolContext = apiMessages.any { !it.toolCalls.isNullOrEmpty() }
-        val toolDefinitions = if (settingsManager.toolsEnabled && (allowToolCalls || hasToolContext)) NativeTools.openAiDefinitions(settingsManager.disabledTools) else emptyList()
+        val toolDefinitions = if (settingsManager.toolsEnabled && (allowToolCalls || hasToolContext)) NativeTools.openAiDefinitions(settingsManager.disabledTools) + McpClient.definitions(settingsManager.mcpEndpoint.isNotEmpty(), settingsManager.disabledTools, false) else emptyList()
         val outputLimit = ReplyRecovery.tokenLimit(settingsManager.maxTokens, forceNonStream, retryNeedsMoreTokens)
         val request = ReplyRecovery.retryRequest(ChatRequest(
             model = (requestModel ?: settingsManager.selectedModel),
@@ -619,7 +619,7 @@ class ChatViewModel(application: Application, private val settingsManager: Setti
         val apiMessages = withContext(Dispatchers.IO) { buildApiMessages(searchGrounding, toolResults, correction) }
         val (system, messages) = buildAnthropicMessages(apiMessages)
         val hasToolContext = apiMessages.any { !it.toolCalls.isNullOrEmpty() }
-        val toolDefinitions = if (settingsManager.toolsEnabled && (allowToolCalls || hasToolContext)) NativeTools.anthropicDefinitions(settingsManager.disabledTools) else emptyList()
+        val toolDefinitions = if (settingsManager.toolsEnabled && (allowToolCalls || hasToolContext)) NativeTools.anthropicDefinitions(settingsManager.disabledTools) + McpClient.definitions(settingsManager.mcpEndpoint.isNotEmpty(), settingsManager.disabledTools, true) else emptyList()
 
         val request = AnthropicRequest(
             model = (requestModel ?: settingsManager.selectedModel),
@@ -1009,7 +1009,13 @@ class ChatViewModel(application: Application, private val settingsManager: Setti
             activeToolName = call.function?.name
             bubble.update(queued[index].copy(state = "running"))
             publishReply()
-            val run = try { withContext(Dispatchers.IO) { AiTools.execute(NativeTools.decode(call), toolScope) } }
+            val run = try { withContext(Dispatchers.IO) {
+                val name = call.function?.name.orEmpty()
+                if (name in McpClient.names) {
+                    settingsManager.requireToolEnabled(name)
+                    McpClient.execute(settingsManager.mcpEndpoint, call)
+                } else AiTools.execute(NativeTools.decode(call), toolScope)
+            } }
                 catch (e: kotlinx.coroutines.CancellationException) { throw e }
                 catch (e: Exception) { AiTools.Run(call.function?.name.orEmpty(), false, "", e.message ?: "Invalid arguments") }
             runs += run

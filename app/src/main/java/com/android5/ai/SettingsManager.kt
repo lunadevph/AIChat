@@ -242,12 +242,17 @@ class SettingsManager(context: Context) {
         get() = _prefs!!.getBoolean("tools_enabled", true)
         set(value) = _prefs!!.edit().putBoolean("tools_enabled", value).apply()
 
+    var mcpEndpoint: String
+        get() = _prefs!!.getString("mcp_endpoint", "").orEmpty()
+        set(value) = _prefs!!.edit().putString("mcp_endpoint", value).apply()
+
     var disabledTools: Set<String>
         get() = _prefs!!.getStringSet("disabled_tools", emptySet())!!.toSet()
         set(value) = _prefs!!.edit().putStringSet("disabled_tools", value.toSet()).apply()
 
     val hasEnabledTools: Boolean
-        get() = toolsEnabled && AiTools.names.any { ToolPolicy.isAllowed(it, true, disabledTools) }
+        get() = toolsEnabled && (AiTools.names.any { ToolPolicy.isAllowed(it, true, disabledTools) } ||
+            (mcpEndpoint.isNotEmpty() && McpClient.names.any { it !in disabledTools }))
 
     fun requireToolEnabled(name: String) = ToolPolicy.requireAllowed(name, toolsEnabled, disabledTools)
 

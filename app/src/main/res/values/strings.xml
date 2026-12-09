@@ -486,4 +486,8 @@
     <string name="chatgpt_secure_dns">Secure DNS fallback</string>
     <string name="chatgpt_secure_dns_description">If system DNS fails, resolve OpenAI hostnames through Cloudflare over HTTPS. Only DNS names are shared; account credentials stay with OpenAI. Enable this, then retry sign-in.</string>
     <string name="err_incomplete_tool_arguments">The model returned an incomplete tool request. No tools from this step ran. Try writing the file in smaller sections.</string>
+    <string name="mcp_endpoint">MCP server URL</string>
+    <string name="mcp_hint">Enter a trusted HTTPS Streamable HTTP endpoint. Leave blank to disconnect.</string>
+    <string name="mcp_list">List MCP tools</string>
+    <string name="mcp_call">Run MCP tool</string>
 </resources>
