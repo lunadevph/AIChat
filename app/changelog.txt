@@ -1,2 +1,2 @@
-- Connect a compatible HTTPS MCP server in AI Settings to discover and run its tools in chat.
-- Control MCP tool discovery and execution separately under Manage tools.
+- Add multiple MCP servers in AI Settings and use their tools in the same chat. Your existing server carries over automatically.
+- Connect to an MCP server on your phone or local network over HTTP. Enter localhost:8000 or a LAN IP and port to use the default /mcp path, or enter a custom path.
