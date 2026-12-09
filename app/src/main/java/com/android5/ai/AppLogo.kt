@@ -35,19 +35,14 @@ fun AppLogo(
     Surface(
         modifier = modifier.size(size),
         shape = RoundedCornerShape(size * 0.36f),
-        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f),
-        border = BorderStroke(
-            1.dp,
-            MaterialTheme.colorScheme.primary.copy(alpha = 0.3f)
-        ),
-        tonalElevation = 2.dp
+        color = MaterialTheme.colorScheme.primaryContainer, contentColor = MaterialTheme.colorScheme.onPrimaryContainer
     ) {
         Box(contentAlignment = Alignment.Center) {
             Icon(
                 Icons.Rounded.AutoAwesome,
                 contentDescription = contentDescription,
                 modifier = Modifier.size(size * 0.53f),
-                tint = MaterialTheme.colorScheme.primary
+                tint = MaterialTheme.colorScheme.onPrimaryContainer
             )
         }
     }

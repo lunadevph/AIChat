@@ -67,14 +67,13 @@ fun BackupSettingsSheet(settings: SettingsManager, onDismiss: () -> Unit) {
     ModalBottomSheet(sheetState = backupSheetState, onDismissRequest = { if (!busy) onDismiss() }) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(stringResource(R.string.settings_backup_title), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-            Text(stringResource(R.string.backup_settings_intro), style = MaterialTheme.typography.bodyMedium)
+            ExpressivePageHeader(stringResource(R.string.settings_backup_title), stringResource(R.string.backup_settings_intro), Icons.Rounded.Restore)
             SettingsSwitchRow(stringResource(R.string.backup_include_chats), stringResource(R.string.backup_include_chats_sub),
-                Icons.Rounded.Chat, includeChats, { if (!busy) { includeChats = it; settings.backupIncludeChats = it } })
+                Icons.Rounded.Chat, includeChats, { if (!busy) { includeChats = it; settings.backupIncludeChats = it } }, enabled = !busy)
             if (includeChats) SettingsSwitchRow(stringResource(R.string.backup_include_images), stringResource(R.string.backup_include_images_sub),
-                Icons.Rounded.Image, includeImages, { if (!busy) { includeImages = it; settings.backupIncludeImages = it } })
+                Icons.Rounded.Image, includeImages, { if (!busy) { includeImages = it; settings.backupIncludeImages = it } }, enabled = !busy)
             SettingsSwitchRow(stringResource(R.string.backup_include_keys), stringResource(R.string.backup_include_keys_sub),
-                Icons.Rounded.Key, includeKeys, { if (!busy) { includeKeys = it; settings.backupIncludeKeys = it } })
+                Icons.Rounded.Key, includeKeys, { if (!busy) { includeKeys = it; settings.backupIncludeKeys = it } }, enabled = !busy)
             Button(shapes = com.android5.ai.ui.theme.ExpressiveButtonShapes, onClick = { export.launch("AIChat-${BuildConfig.BUILD_NUMBER}.ai") }, enabled = !busy,
                 modifier = Modifier.fillMaxWidth()) {
                 Icon(Icons.Rounded.Upload, null); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.backup_export_button))

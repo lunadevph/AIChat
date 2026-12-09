@@ -133,6 +133,9 @@ android {
     }
 
     buildTypes {
+        configureEach {
+            ndk.debugSymbolLevel = "NONE"
+        }
         getByName("debug") {
             buildConfigField("String", "UPDATE_CHANNEL", "\"debug\"")
         }

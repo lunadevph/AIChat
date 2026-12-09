@@ -195,7 +195,7 @@ fun ModelPickerSheet(
                                     modifier = Modifier.size(18.dp)
                                 )
                             },
-                            shape = RoundedCornerShape(12.dp)
+                            shape = MaterialTheme.shapes.extraSmall
                         )
                     }
                 }
@@ -261,7 +261,7 @@ fun ModelPickerSheet(
                         } else {
                             null
                         },
-                        shape = RoundedCornerShape(12.dp)
+                        shape = MaterialTheme.shapes.extraSmall
                     )
 
                     FilterChip(
@@ -282,7 +282,7 @@ fun ModelPickerSheet(
                                 )
                             }
                         } else null,
-                        shape = RoundedCornerShape(12.dp)
+                        shape = MaterialTheme.shapes.extraSmall
                     )
 
                     Spacer(Modifier.weight(1f))
@@ -337,7 +337,7 @@ fun ModelPickerSheet(
 
                         Surface(
                             onClick = { onSelect(model.id) },
-                            shape = RoundedCornerShape(16.dp),
+                            shape = MaterialTheme.shapes.small,
                             color =
                                 if (selected) {
                                     MaterialTheme.colorScheme.primaryContainer

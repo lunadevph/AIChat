@@ -252,9 +252,10 @@ class ChatViewModel(application: Application, private val settingsManager: Setti
         }
     }
 
-    fun sendMessage(content: String, activityContext: Context) {
-        if (content.isBlank() && selectedImageUri == null) return
-        if (currentJob != null) return
+    /** Returns true once the user's message has been added to the conversation. */
+    fun sendMessage(content: String, activityContext: Context): Boolean {
+        if (content.isBlank() && selectedImageUri == null) return false
+        if (currentJob != null) return false
 
         val imageUri = selectedImageUri
         val localPath = imageUri?.let { saveImageLocally(activityContext, it) }
@@ -270,7 +271,7 @@ class ChatViewModel(application: Application, private val settingsManager: Setti
             )
             updateCurrentConversation()
             selectedImageUri = null
-            return
+            return false
         }
 
         val userMessage = Message(
@@ -283,6 +284,7 @@ class ChatViewModel(application: Application, private val settingsManager: Setti
 
         selectedImageUri = null
         runCompletion()
+        return true
     }
 
     /**
@@ -984,6 +986,10 @@ class ChatViewModel(application: Application, private val settingsManager: Setti
         val calls = if (settingsManager.toolsEnabled && allowToolCalls) turn.calls else emptyList()
         require(calls.size <= 32 && calls.all { !it.id.isNullOrBlank() } && calls.map { it.id }.distinct().size == calls.size) {
             "Invalid tool call IDs or too many tool calls"
+        }
+        if (calls.isNotEmpty() && (turn.finishReason in setOf("length", "max_tokens") ||
+                calls.any { !NativeTools.completeArguments(it.function?.arguments) })) {
+            throw IllegalStateException(context.getString(R.string.err_incomplete_tool_arguments))
         }
         val bubble = replyBubble ?: return emptyList()
         bubble.commit(withoutMemory.trim(), turn.reasoning)

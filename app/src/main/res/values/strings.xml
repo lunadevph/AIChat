@@ -485,4 +485,5 @@
     <string name="chatgpt_return_app">Return to AI Chat</string>
     <string name="chatgpt_secure_dns">Secure DNS fallback</string>
     <string name="chatgpt_secure_dns_description">If system DNS fails, resolve OpenAI hostnames through Cloudflare over HTTPS. Only DNS names are shared; account credentials stay with OpenAI. Enable this, then retry sign-in.</string>
+    <string name="err_incomplete_tool_arguments">The model returned an incomplete tool request. No tools from this step ran. Try writing the file in smaller sections.</string>
 </resources>

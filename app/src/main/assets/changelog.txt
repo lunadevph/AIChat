@@ -1,3 +1,3 @@
-- Updates now shows the installed channel and the latest build on the selected channel, with a clearer status when your build is newer.
-- Channel controls wrap on narrow screens and the last check uses your device time format.
-- Retrying installation clears the previous installer error.
+- Incomplete code-writing requests now stop before running tools, and affected chats can continue without repeating API errors.
+- Refreshed chat, settings and updates layouts with improved controls for narrow screens and large text.
+- Chat now preserves unsent captions and existing attachments when sending or picking an image fails.

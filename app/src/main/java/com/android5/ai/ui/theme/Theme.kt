@@ -150,7 +150,14 @@ fun AIChatTheme(
 
 private fun accentDark(accent: Color, background: Color, container: Color): ColorScheme = darkColorScheme(
     primary = accent, onPrimary = Color(0xFF102018), primaryContainer = container, onPrimaryContainer = Color(0xFFF2F1F8),
-    secondary = accent, onSecondary = Color(0xFF102018), secondaryContainer = container, onSecondaryContainer = Color(0xFFF2F1F8),
+    secondary = androidx.compose.ui.graphics.lerp(accent, Color(0xFFD0CAD7), 0.65f),
+    onSecondary = background,
+    secondaryContainer = androidx.compose.ui.graphics.lerp(background, Color(0xFFD0CAD7), 0.20f),
+    onSecondaryContainer = Color(0xFFF2F1F8),
+    tertiary = androidx.compose.ui.graphics.lerp(accent, Color(0xFFFFC7AD), 0.75f),
+    onTertiary = background,
+    tertiaryContainer = androidx.compose.ui.graphics.lerp(background, Color(0xFFFFC7AD), 0.20f),
+    onTertiaryContainer = Color(0xFFFFEDE4),
     background = background, onBackground = Color(0xFFE9E8EF), surface = background, onSurface = Color(0xFFE9E8EF),
     onSurfaceVariant = Color(0xFFC8C7CF), surfaceContainerLowest = androidx.compose.ui.graphics.lerp(background, Color.Black, 0.25f),
     surfaceContainerLow = androidx.compose.ui.graphics.lerp(background, accent, 0.04f),

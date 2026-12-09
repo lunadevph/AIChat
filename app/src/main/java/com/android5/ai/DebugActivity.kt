@@ -10,7 +10,6 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
@@ -126,7 +125,7 @@ private fun DebugScreen(settingsManager: SettingsManager, onBack: () -> Unit) {
         ) {
             // Build status
             Surface(
-                shape = RoundedCornerShape(22.dp),
+                shape = MaterialTheme.shapes.large,
                 color = if (official) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f)
                         else MaterialTheme.colorScheme.errorContainer,
                 modifier = Modifier.fillMaxWidth()
@@ -194,7 +193,7 @@ private fun DebugScreen(settingsManager: SettingsManager, onBack: () -> Unit) {
                         onClick = {
                             exportLauncher.launch("aichat-backup-${System.currentTimeMillis()}.ai")
                         },
-                        shape = RoundedCornerShape(18.dp),
+                        shape = MaterialTheme.shapes.medium,
                         modifier = Modifier.weight(1f)
                     ) {
                         Icon(Icons.Rounded.Upload, null, Modifier.size(16.dp))
@@ -206,7 +205,7 @@ private fun DebugScreen(settingsManager: SettingsManager, onBack: () -> Unit) {
                         onClick = {
                             importLauncher.launch(arrayOf("*/*"))
                         },
-                        shape = RoundedCornerShape(18.dp),
+                        shape = MaterialTheme.shapes.medium,
                         modifier = Modifier.weight(1f)
                     ) {
                         Icon(Icons.Rounded.Download, null, Modifier.size(16.dp))
@@ -255,7 +254,7 @@ private fun DebugScreen(settingsManager: SettingsManager, onBack: () -> Unit) {
                     cm.setPrimaryClip(android.content.ClipData.newPlainText("diagnostics", diagnostics))
                     android.widget.Toast.makeText(context, "Copied", android.widget.Toast.LENGTH_SHORT).show()
                 },
-                shape = RoundedCornerShape(18.dp),
+                shape = MaterialTheme.shapes.medium,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Icon(Icons.Rounded.ContentCopy, null, Modifier.size(16.dp))
@@ -271,7 +270,7 @@ private fun DebugScreen(settingsManager: SettingsManager, onBack: () -> Unit) {
 @Composable
 private fun DebugCard(title: String, content: @Composable ColumnScope.() -> Unit) {
     Surface(
-        shape = RoundedCornerShape(22.dp),
+        shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
         modifier = Modifier.fillMaxWidth()

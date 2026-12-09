@@ -28,7 +28,6 @@ import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -158,7 +157,7 @@ private fun ToolFilesScreen(initialFile: String?, onBack: () -> Unit) {
                 title = {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Surface(
-                            shape = RoundedCornerShape(12.dp),
+                            shape = MaterialTheme.shapes.extraSmall,
                             color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f),
                             modifier = Modifier.size(36.dp)
                         ) {
@@ -306,7 +305,7 @@ private fun EmptyToolFiles() {
                 .size(64.dp)
                 .background(
                     MaterialTheme.colorScheme.surfaceContainerHigh,
-                    RoundedCornerShape(20.dp)
+                    MaterialTheme.shapes.medium
                 ),
             contentAlignment = Alignment.Center
         ) {
@@ -370,7 +369,7 @@ private fun ToolFileRow(
                     .size(38.dp)
                     .background(
                         MaterialTheme.colorScheme.surfaceContainerHighest,
-                        RoundedCornerShape(12.dp)
+                        MaterialTheme.shapes.extraSmall
                     ),
                 contentAlignment = Alignment.Center
             ) {
@@ -464,7 +463,7 @@ private fun FilePreviewDialog(
                             .size(36.dp)
                             .background(
                                 MaterialTheme.colorScheme.primaryContainer,
-                                RoundedCornerShape(12.dp)
+                                MaterialTheme.shapes.extraSmall
                             ),
                         contentAlignment = Alignment.Center
                     ) {
@@ -499,7 +498,7 @@ private fun FilePreviewDialog(
                 Spacer(Modifier.height(12.dp))
 
                 Surface(
-                    shape = RoundedCornerShape(14.dp),
+                    shape = MaterialTheme.shapes.small,
                     color = MaterialTheme.colorScheme.surfaceContainerHighest,
                     modifier = Modifier
                         .fillMaxWidth()

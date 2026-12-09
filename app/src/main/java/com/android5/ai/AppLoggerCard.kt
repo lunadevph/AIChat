@@ -59,7 +59,7 @@ internal fun AppLoggerCard() {
                 current.error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
             }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Button(enabled = !busy && (stats?.files ?: 0) > 0,
+                Button(shapes = com.android5.ai.ui.theme.ExpressiveButtonShapes, enabled = !busy && (stats?.files ?: 0) > 0,
                     onClick = { export.launch("AIChat-logs-${BuildConfig.BUILD_NUMBER}.zip") }) { Text(stringResource(R.string.app_logger_export)) }
                 OutlinedButton(enabled = !busy, onClick = { revision++ }) { Text(stringResource(R.string.app_logger_refresh)) }
             }

@@ -83,12 +83,20 @@ object NativeTools {
         }
     }
 
+    fun completeArguments(raw: String?): Boolean = try {
+        JsonParser.parseString(raw?.takeIf { it.isNotBlank() } ?: "{}").isJsonObject
+    } catch (_: com.google.gson.JsonParseException) { false }
+
     /** Rebuild complete tool exchanges saved in the existing tools JSON column. */
     fun restoreExchange(message: Message): List<ApiMessage> {
         val tools = message.tools.orEmpty().filter { it.callId != null && it.arguments != null && it.result != null }
         if (message.role != "assistant" || tools.isEmpty()) return emptyList()
         val groups = tools.groupBy { it.exchangeId }.values.toList()
         val restored = groups.flatMap { group ->
+            if (group.any { !completeArguments(it.arguments) }) {
+                val completed = group.filter { it.ok }.joinToString(", ") { it.name }
+                return@flatMap listOf(ApiMessage("assistant", if (completed.isEmpty()) "A tool request was incomplete." else "Completed tools: $completed. Another tool request was incomplete."))
+            }
             val calls = group.map { StreamToolCall(id = it.callId, type = "function",
                 function = StreamToolFunction(it.name, it.arguments?.ifBlank { "{}" }), extraContent = it.extraContent) }
             val first = group.first()

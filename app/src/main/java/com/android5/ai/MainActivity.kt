@@ -179,7 +179,7 @@ fun ChatScreen(
     val imagePicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent()
     ) { uri: Uri? ->
-        viewModel.selectedImageUri = uri
+        if (uri != null) viewModel.selectedImageUri = uri
     }
 
     // Only user scrolling changes follow mode. Growing content or an opening
@@ -305,7 +305,7 @@ fun ChatScreen(
                                         drawerState.close()
                                     }
                                 },
-                                shape = RoundedCornerShape(16.dp),
+                                shape = MaterialTheme.shapes.small,
                                 color =
                                     if (selected) {
                                         MaterialTheme.colorScheme.primaryContainer
@@ -583,7 +583,7 @@ fun ChatScreen(
                                 onDismissRequest = {
                                     showMenu = false
                                 },
-                                shape = RoundedCornerShape(20.dp),
+                                shape = MaterialTheme.shapes.medium,
                                 containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
                             ) {
                                 DropdownMenuItem(
@@ -670,7 +670,7 @@ fun ChatScreen(
                 ) {
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(28.dp),
+                        shape = MaterialTheme.shapes.large,
                         color = MaterialTheme.colorScheme.surfaceContainerHigh,
                         border = BorderStroke(
                             1.dp,
@@ -696,7 +696,7 @@ fun ChatScreen(
                                     )
                                 ) {
                                     Surface(
-                                        shape = RoundedCornerShape(16.dp),
+                                        shape = MaterialTheme.shapes.small,
                                         border = BorderStroke(
                                             1.5.dp,
                                             MaterialTheme.colorScheme.primary
@@ -708,7 +708,7 @@ fun ChatScreen(
                                             modifier = Modifier
                                                 .size(72.dp)
                                                 .clip(
-                                                    RoundedCornerShape(16.dp)
+                                                    MaterialTheme.shapes.small
                                                 ),
                                             contentScale = ContentScale.Crop
                                         )
@@ -773,7 +773,7 @@ fun ChatScreen(
                                             color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
                                     },
-                                    shape = RoundedCornerShape(24.dp),
+                                    shape = MaterialTheme.shapes.large,
                                     maxLines = 5,
                                     colors = OutlinedTextFieldDefaults.colors(
                                         focusedBorderColor = Color.Transparent,
@@ -816,12 +816,8 @@ fun ChatScreen(
 
                                             SplitButtonDefaults.LeadingButton(
                                                 onClick = {
-                                                    if (canSend) {
+                                                    if (canSend && viewModel.sendMessage(inputText, context)) {
                                                         followLatest = true
-                                                        viewModel.sendMessage(
-                                                            inputText,
-                                                            context
-                                                        )
                                                         inputText = ""
                                                     }
                                                 },
@@ -855,7 +851,7 @@ fun ChatScreen(
                                                 onDismissRequest = {
                                                     menuExpanded = false
                                                 },
-                                                shape = RoundedCornerShape(20.dp),
+                                                shape = MaterialTheme.shapes.medium,
                                                 containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
                                             ) {
                                                 DropdownMenuItem(
@@ -931,28 +927,18 @@ fun ChatScreen(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center
                     ) {
-                        AppLogo(size = 88.dp)
-
-                        Spacer(Modifier.height(16.dp))
-
-                        Text(
-                            stringResource(R.string.empty_greeting),
-                            style = MaterialTheme.typography.headlineMediumEmphasized,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            textAlign = TextAlign.Center
-                        )
-
-                        Spacer(Modifier.height(8.dp))
-
-                        Text(
-                            stringResource(R.string.empty_suggestions_hint),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            textAlign = TextAlign.Center
-                        )
-
-                        Spacer(Modifier.height(16.dp))
-
+                        Row(
+                            Modifier.widthIn(max = 560.dp).fillMaxWidth().padding(vertical = 20.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(16.dp)
+                        ) {
+                            AppLogo(size = 56.dp)
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text(stringResource(R.string.empty_greeting), style = MaterialTheme.typography.headlineSmall)
+                                Text(stringResource(R.string.empty_suggestions_hint), style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
                         val suggestions = listOf(
                             stringResource(R.string.suggestion_explain_title) to
                                 stringResource(R.string.suggestion_explain_prompt),
@@ -964,51 +950,30 @@ fun ChatScreen(
                                 stringResource(R.string.suggestion_ideas_prompt)
                         )
 
-                        Column(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            suggestions.forEach { (title, prompt) ->
-                                Surface(
-                                    onClick = {
-                                        // Send the starter prompt straight away instead of
-                                        // only filling the input box.
-                                        followLatest = true
-                                        viewModel.sendMessage(prompt, context)
-                                    },
-                                    shape = RoundedCornerShape(16.dp),
-                                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                                    border = BorderStroke(
-                                        1.dp,
-                                        MaterialTheme.colorScheme.outlineVariant
-                                            .copy(alpha = 0.4f)
-                                    ),
-                                    tonalElevation = 1.dp,
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .semantics { this.role = Role.Button }
-                                ) {
-                                    Row(
-                                        modifier = Modifier.padding(
-                                            horizontal = 14.dp,
-                                            vertical = 10.dp
-                                        ),
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Text(
-                                            title,
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            fontWeight = FontWeight.SemiBold,
-                                            color = MaterialTheme.colorScheme.onSurface,
-                                            modifier = Modifier.weight(1f)
-                                        )
-
-                                        Icon(
-                                            Icons.AutoMirrored.Rounded.Send,
-                                            contentDescription = stringResource(R.string.desc_send),
-                                            Modifier.size(18.dp),
-                                            tint = MaterialTheme.colorScheme.primary
-                                        )
+                        BoxWithConstraints(Modifier.widthIn(max = 560.dp).fillMaxWidth().padding(bottom = 16.dp)) {
+                            val columns = if (maxWidth >= 360.dp && androidx.compose.ui.platform.LocalDensity.current.fontScale <= 1.3f) 2 else 1
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                suggestions.chunked(columns).forEach { group ->
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        group.forEach { (title, prompt) ->
+                                            Surface(
+                                                onClick = {
+                                                    followLatest = true
+                                                    viewModel.sendMessage(prompt, context)
+                                                },
+                                                modifier = Modifier.weight(1f).semantics { role = Role.Button },
+                                                shape = MaterialTheme.shapes.large,
+                                                color = MaterialTheme.colorScheme.surfaceContainerHigh
+                                            ) {
+                                                Row(Modifier.heightIn(min = 56.dp).padding(14.dp),
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                    horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                                    Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+                                                    Icon(Icons.AutoMirrored.Rounded.Send, null, Modifier.size(16.dp),
+                                                        tint = MaterialTheme.colorScheme.primary)
+                                                }
+                                            }
+                                        }
                                     }
                                 }
                             }
@@ -1027,7 +992,7 @@ fun ChatScreen(
                         if (updateAvailable) {
                             item(key = "update_banner") {
                                 Surface(
-                                    shape = RoundedCornerShape(16.dp),
+                                    shape = MaterialTheme.shapes.small,
                                     color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f),
                                     border = BorderStroke(
                                         1.dp,
@@ -1078,7 +1043,8 @@ fun ChatScreen(
                                 activity = viewModel.loadingStatus.takeIf { viewModel.isLoading && message.id == viewModel.messages.lastOrNull()?.id },
                                 activityTool = viewModel.activeToolName,
                                 retryIn = viewModel.rateLimitRetryIn,
-                                onRetry = { viewModel.regenerateLast() },
+                                onRetry = if (message.id == lastMessage?.id && viewModel.messages.any { it.role == "user" })
+                                    viewModel::regenerateLast else null,
                                 onEdit = { content ->
                                     inputText = content
                                 }
@@ -1087,7 +1053,7 @@ fun ChatScreen(
                     }
                 }
 
-                if (listState.canScrollForward) {
+                if (viewModel.messages.isNotEmpty() && listState.canScrollForward) {
                     SmallFloatingActionButton(
                         onClick = {
                             scope.launch {
@@ -1309,7 +1275,7 @@ fun MessageBubble(
     activity: LoadingStatus? = null,
     activityTool: String? = null,
     retryIn: Int = 0,
-    onRetry: () -> Unit = {},
+    onRetry: (() -> Unit)? = null,
     onEdit: (String) -> Unit = {}
 ) {
     val isUser = message.role == "user"
@@ -1351,7 +1317,7 @@ fun MessageBubble(
                         modifier = Modifier
                             .padding(bottom = 6.dp)
                             .animateContentSize(),
-                        shape = RoundedCornerShape(20.dp),
+                        shape = MaterialTheme.shapes.medium,
                         color = MaterialTheme.colorScheme.surfaceContainerHighest,
                         border = BorderStroke(
                             1.dp,
@@ -1432,7 +1398,7 @@ fun MessageBubble(
                         modifier = Modifier
                             .padding(bottom = 6.dp)
                             .widthIn(max = 260.dp),
-                        shape = RoundedCornerShape(22.dp),
+                        shape = MaterialTheme.shapes.large,
                         color = bubbleColor,
                         border = BorderStroke(
                             1.dp,
@@ -1445,7 +1411,7 @@ fun MessageBubble(
                             contentDescription = stringResource(R.string.desc_user_image),
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clip(RoundedCornerShape(20.dp)),
+                                .clip(MaterialTheme.shapes.medium),
                             contentScale = ContentScale.Fit
                         )
                     }
@@ -1497,7 +1463,7 @@ fun MessageBubble(
                                             modifier = Modifier
                                                 .padding(8.dp)
                                                 .fillMaxWidth(),
-                                            shape = RoundedCornerShape(16.dp),
+                                            shape = MaterialTheme.shapes.small,
                                             color = MaterialTheme.colorScheme.surfaceContainerLowest,
                                             border = BorderStroke(
                                                 1.dp,
@@ -1675,7 +1641,7 @@ fun MessageBubble(
                                     )
                                 }
 
-                                if (!isUser) {
+                                if (!isUser && onRetry != null) {
                                     // 3. Retry / Regenerate Action for AI Responses
                                     IconButton(
                                         onClick = onRetry,
@@ -1690,7 +1656,7 @@ fun MessageBubble(
                                             tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
                                         )
                                     }
-                                } else {
+                                } else if (isUser) {
                                     // 4. Edit Action for User Messages
                                     IconButton(
                                         onClick = { onEdit(message.content) },
@@ -1787,7 +1753,7 @@ fun ToolRunRow(tools: List<ToolRun>, alignment: Alignment.Horizontal, showOutput
             val stateLabel = stringResource(if (expanded) R.string.tool_collapse else R.string.tool_expand)
             val statusColor = if (tool.ok) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
             Surface(
-                shape = RoundedCornerShape(14.dp),
+                shape = MaterialTheme.shapes.small,
                 color = MaterialTheme.colorScheme.surfaceContainer,
                 border = BorderStroke(1.dp, if (tool.ok) MaterialTheme.colorScheme.outlineVariant else MaterialTheme.colorScheme.error.copy(alpha = 0.5f)),
                 modifier = Modifier.fillMaxWidth().animateContentSize()
@@ -1806,7 +1772,7 @@ fun ToolRunRow(tools: List<ToolRun>, alignment: Alignment.Horizontal, showOutput
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            Surface(shape = RoundedCornerShape(12.dp),
+                            Surface(shape = MaterialTheme.shapes.extraSmall,
                                 color = if (tool.ok) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.errorContainer) {
                                 Icon(toolIcon(tool.name), null, Modifier.padding(6.dp).size(18.dp), tint = statusColor)
                             }
@@ -1863,7 +1829,7 @@ fun ToolRunRow(tools: List<ToolRun>, alignment: Alignment.Horizontal, showOutput
                                     Text(stringResource(if (copiedIndex == index) R.string.tool_output_copied else R.string.tool_copy_output))
                                 }
                             }
-                            Surface(shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.surfaceContainerLowest) {
+                            Surface(shape = MaterialTheme.shapes.extraSmall, color = MaterialTheme.colorScheme.surfaceContainerLowest) {
                                 SelectionContainer {
                                     Text(tool.result?.takeIf { it.isNotBlank() } ?: stringResource(R.string.tool_no_output),
                                         modifier = Modifier.fillMaxWidth().heightIn(max = 280.dp)

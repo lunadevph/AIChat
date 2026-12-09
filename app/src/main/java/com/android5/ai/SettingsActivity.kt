@@ -87,7 +87,7 @@ class SettingsActivity : ComponentActivity() {
                             title = {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Surface(
-                                        shape = RoundedCornerShape(12.dp),
+                                        shape = MaterialTheme.shapes.extraSmall,
                                         color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f),
                                         modifier = Modifier.size(36.dp)
                                     ) {
@@ -301,7 +301,7 @@ fun SettingsGroupItem(
             Box(
                 modifier = Modifier
                     .size(44.dp)
-                    .background(badgeColor.copy(alpha = 0.15f), RoundedCornerShape(16.dp)),
+                    .background(badgeColor.copy(alpha = 0.15f), MaterialTheme.shapes.small),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(icon, contentDescription = null, Modifier.size(22.dp), tint = badgeColor)
@@ -344,13 +344,14 @@ fun SettingsSwitchRow(
     subtitle: String,
     icon: ImageVector,
     checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit
+    onCheckedChange: (Boolean) -> Unit,
+    enabled: Boolean = true
 ) {
     val onLabel = stringResource(R.string.desc_switch_on)
     val offLabel = stringResource(R.string.desc_switch_off)
 
     Surface(
-        onClick = { onCheckedChange(!checked) },
+        checked = checked, onCheckedChange = onCheckedChange, enabled = enabled,
         shape = MaterialTheme.shapes.medium,
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
@@ -373,7 +374,7 @@ fun SettingsSwitchRow(
                     .size(38.dp)
                     .background(
                         if (checked) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHighest,
-                        RoundedCornerShape(12.dp)
+                        MaterialTheme.shapes.extraSmall
                     ),
                 contentAlignment = Alignment.Center
             ) {
@@ -393,7 +394,7 @@ fun SettingsSwitchRow(
             Spacer(Modifier.width(8.dp))
             Switch(
                 checked = checked,
-                onCheckedChange = null // Handled by surface for whole-row touch target
+                enabled = enabled, onCheckedChange = null // Handled by surface for whole-row touch target
             )
         }
     }
@@ -516,7 +517,7 @@ private fun StorageAccessRow() {
                     .background(
                         if (granted) MaterialTheme.colorScheme.primaryContainer
                         else MaterialTheme.colorScheme.surfaceContainerHighest,
-                        RoundedCornerShape(12.dp)
+                        MaterialTheme.shapes.extraSmall
                     ),
                 contentAlignment = Alignment.Center
             ) {
@@ -602,7 +603,7 @@ private fun ToolWorkspaceRow() {
                     .size(38.dp)
                     .background(
                         MaterialTheme.colorScheme.surfaceContainerHighest,
-                        RoundedCornerShape(12.dp)
+                        MaterialTheme.shapes.extraSmall
                     ),
                 contentAlignment = Alignment.Center
             ) {
@@ -816,7 +817,7 @@ fun AISettingsSheet(settingsManager: SettingsManager, onDismiss: () -> Unit) {
             // User Memory Section (Long-term instructions & user info)
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(22.dp),
+                shape = MaterialTheme.shapes.large,
                 color = MaterialTheme.colorScheme.surfaceContainerHigh,
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
                 tonalElevation = 1.dp
@@ -878,7 +879,7 @@ fun AISettingsSheet(settingsManager: SettingsManager, onDismiss: () -> Unit) {
                         modifier = Modifier.fillMaxWidth(),
                         minLines = 3,
                         maxLines = 6,
-                        shape = RoundedCornerShape(16.dp),
+                        shape = MaterialTheme.shapes.small,
                         placeholder = { Text(stringResource(R.string.hint_user_memory)) }
                     )
                 }
@@ -887,7 +888,7 @@ fun AISettingsSheet(settingsManager: SettingsManager, onDismiss: () -> Unit) {
             // AI Auto-Managed Memory Section
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(22.dp),
+                shape = MaterialTheme.shapes.large,
                 color = MaterialTheme.colorScheme.surfaceContainerHigh,
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
                 tonalElevation = 1.dp
@@ -949,7 +950,7 @@ fun AISettingsSheet(settingsManager: SettingsManager, onDismiss: () -> Unit) {
                         modifier = Modifier.fillMaxWidth(),
                         minLines = 3,
                         maxLines = 6,
-                        shape = RoundedCornerShape(16.dp),
+                        shape = MaterialTheme.shapes.small,
                         placeholder = { Text(stringResource(R.string.hint_agent_memory)) }
                     )
                 }
@@ -969,7 +970,7 @@ fun AISettingsSheet(settingsManager: SettingsManager, onDismiss: () -> Unit) {
             // Model Parameters section
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(22.dp),
+                shape = MaterialTheme.shapes.large,
                 color = MaterialTheme.colorScheme.surfaceContainerHigh,
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
                 tonalElevation = 1.dp
@@ -981,7 +982,7 @@ fun AISettingsSheet(settingsManager: SettingsManager, onDismiss: () -> Unit) {
                                 .size(36.dp)
                                 .background(
                                     MaterialTheme.colorScheme.surfaceContainerHighest,
-                                    RoundedCornerShape(12.dp)
+                                    MaterialTheme.shapes.extraSmall
                                 ),
                             contentAlignment = Alignment.Center
                         ) {
@@ -1156,7 +1157,7 @@ fun AboutAppSheet(onDismiss: () -> Unit) {
             Spacer(Modifier.height(8.dp))
             
             Surface(
-                shape = RoundedCornerShape(22.dp),
+                shape = MaterialTheme.shapes.large,
                 color = MaterialTheme.colorScheme.surfaceContainerHigh,
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
                 modifier = Modifier.fillMaxWidth()

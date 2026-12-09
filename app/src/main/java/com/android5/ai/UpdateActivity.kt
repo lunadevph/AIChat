@@ -8,10 +8,8 @@ import android.text.format.Formatter
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
@@ -167,7 +165,24 @@ private fun UpdatesScreen(settings: SettingsManager, onBack: () -> Unit) {
     }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
             Column(Modifier.widthIn(max = 680.dp).fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
-                Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.primaryContainer) {
+                UpdateSection(stringResource(R.string.update_channel_title)) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        UpdateChannels.all.forEach { key ->
+                            FilterChip(selected = channel == key, enabled = !downloading,
+                                leadingIcon = if (channel == key) ({ Icon(Icons.Rounded.Check, null, Modifier.size(18.dp)) }) else null,
+                                onClick = { if (channel != key) { settings.updateChannel = key; UpdateChecker.clear(context) } },
+                                label = { Text(stringResource(if (key == UpdateChannels.DEBUG) R.string.update_channel_debug else R.string.update_channel_release)) })
+                        }
+                    }
+                    Text(stringResource(if (channel == UpdateChannels.DEBUG) R.string.update_channel_debug_body else R.string.update_channel_release_body),
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+
+                Surface(shape = MaterialTheme.shapes.extraLarge, color = when {
+                    state == UpdateState.Failed || required -> MaterialTheme.colorScheme.errorContainer
+                    newer -> MaterialTheme.colorScheme.primaryContainer
+                    else -> MaterialTheme.colorScheme.secondaryContainer
+                }) {
                     Column(Modifier.fillMaxWidth().padding(22.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             Icon(when {
@@ -180,39 +195,21 @@ private fun UpdatesScreen(settings: SettingsManager, onBack: () -> Unit) {
                             Text(stringResource(statusTitle), style = MaterialTheme.typography.headlineSmall,
                                 fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                         }
+                        if (newer) config?.appLatestVersion?.takeIf { it.isNotBlank() }?.let { version ->
+                            Text(version, style = MaterialTheme.typography.displaySmallEmphasized)
+                        }
                         Text(stringResource(statusBody), style = MaterialTheme.typography.bodyMedium)
                         if (state == UpdateState.Checking) LinearProgressIndicator(Modifier.fillMaxWidth())
                         checkedAt?.takeIf { state is UpdateState.Ready }?.let {
                             Text(stringResource(R.string.updates_last_checked, it), style = MaterialTheme.typography.labelMedium)
                         }
-                    }
-                }
-
-                UpdateSection(stringResource(R.string.update_channel_title)) {
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        UpdateChannels.all.forEach { key ->
-                            FilterChip(selected = channel == key, enabled = !downloading,
-                                onClick = { if (channel != key) { settings.updateChannel = key; UpdateChecker.clear(context) } },
-                                label = { Text(stringResource(if (key == UpdateChannels.DEBUG) R.string.update_channel_debug else R.string.update_channel_release)) })
+                        if (state != UpdateState.Checking && !downloading) {
+                            OutlinedButton(onClick = { attempt++ }) {
+                                Icon(Icons.Rounded.Refresh, null, Modifier.size(18.dp))
+                                Spacer(Modifier.width(8.dp))
+                                Text(stringResource(R.string.btn_check_again))
+                            }
                         }
-                    }
-                    Text(stringResource(if (channel == UpdateChannels.DEBUG) R.string.update_channel_debug_body else R.string.update_channel_release_body),
-                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-
-                UpdateSection(stringResource(R.string.updates_versions_title)) {
-                    UpdateDetail(stringResource(R.string.update_label_installed),
-                        stringResource(R.string.updates_version_build, BuildConfig.VERSION_NAME, BuildConfig.BUILD_NUMBER))
-                    UpdateDetail(stringResource(R.string.updates_installed_channel),
-                        stringResource(if (BuildConfig.UPDATE_CHANNEL == UpdateChannels.DEBUG) R.string.update_channel_debug else R.string.update_channel_release))
-                    config?.let {
-                        HorizontalDivider()
-                        val version = it.appLatestVersion?.takeIf(String::isNotBlank) ?: it.appLatestCodeVersion.toString()
-                        UpdateDetail(stringResource(R.string.updates_latest_channel, channelLabel),
-                            it.buildNumber?.takeIf(String::isNotBlank)?.let { number ->
-                                stringResource(R.string.updates_version_build, version, number)
-                            } ?: version)
-                        if (it.apkSizeBytes > 0) UpdateDetail(stringResource(R.string.updates_size_label), Formatter.formatShortFileSize(context, it.apkSizeBytes))
                     }
                 }
 
@@ -261,6 +258,22 @@ private fun UpdatesScreen(settings: SettingsManager, onBack: () -> Unit) {
                     }
                 }
 
+                UpdateSection(stringResource(R.string.updates_versions_title)) {
+                    UpdateDetail(stringResource(R.string.update_label_installed),
+                        stringResource(R.string.updates_version_build, BuildConfig.VERSION_NAME, BuildConfig.BUILD_NUMBER))
+                    UpdateDetail(stringResource(R.string.updates_installed_channel),
+                        stringResource(if (BuildConfig.UPDATE_CHANNEL == UpdateChannels.DEBUG) R.string.update_channel_debug else R.string.update_channel_release))
+                    config?.let {
+                        HorizontalDivider()
+                        val version = it.appLatestVersion?.takeIf(String::isNotBlank) ?: it.appLatestCodeVersion.toString()
+                        UpdateDetail(stringResource(R.string.updates_latest_channel, channelLabel),
+                            it.buildNumber?.takeIf(String::isNotBlank)?.let { number ->
+                                stringResource(R.string.updates_version_build, version, number)
+                            } ?: version)
+                        if (it.apkSizeBytes > 0) UpdateDetail(stringResource(R.string.updates_size_label), Formatter.formatShortFileSize(context, it.apkSizeBytes))
+                    }
+                }
+
                 config?.let {
                     UpdateSection(stringResource(R.string.updates_notes_title)) {
                         val notes = it.changelog?.lineSequence()?.map { line -> line.trim().removePrefix("- ") }?.filter { line -> line.isNotBlank() }?.toList().orEmpty()
@@ -273,10 +286,7 @@ private fun UpdatesScreen(settings: SettingsManager, onBack: () -> Unit) {
                         }
                     }
                 }
-                OutlinedButton(onClick = { attempt++ }, enabled = state != UpdateState.Checking && !downloading,
-                    modifier = Modifier.fillMaxWidth()) {
-                    Icon(Icons.Rounded.Refresh, null); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.btn_check_again))
-                }
+
             }
         }
     }
@@ -284,8 +294,8 @@ private fun UpdatesScreen(settings: SettingsManager, onBack: () -> Unit) {
 
 @Composable
 private fun UpdateSection(title: String, content: @Composable ColumnScope.() -> Unit) {
-    Surface(shape = RoundedCornerShape(22.dp), color = MaterialTheme.colorScheme.surfaceContainerLow,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant), modifier = Modifier.fillMaxWidth()) {
+    Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerLow,
+        modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             content()

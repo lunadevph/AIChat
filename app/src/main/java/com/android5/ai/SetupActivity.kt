@@ -188,41 +188,7 @@ fun SetupScreen(
     ) {
         Spacer(modifier = Modifier.height(8.dp))
 
-        AppLogo(
-            size = 68.dp,
-            contentDescription = stringResource(R.string.app_name)
-        )
-
-        Spacer(modifier = Modifier.height(12.dp))
-
-        Text(
-            stringResource(R.string.setup_welcome),
-            style = MaterialTheme.typography.headlineLarge,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onSurface,
-            textAlign = TextAlign.Center
-        )
-
-        Spacer(modifier = Modifier.height(6.dp))
-        Surface(
-            shape = RoundedCornerShape(50),
-            color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.6f)
-        ) {
-            Text(
-                stringResource(R.string.setup_version_format, BuildConfig.VERSION_NAME),
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSecondaryContainer,
-                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-            )
-        }
-        Spacer(modifier = Modifier.height(8.dp))
-        Text(
-            stringResource(R.string.setup_subtitle),
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center
-        )
+        ExpressivePageHeader(stringResource(R.string.setup_welcome), stringResource(R.string.setup_subtitle), Icons.Rounded.AutoAwesome)
 
         Spacer(modifier = Modifier.height(20.dp))
 

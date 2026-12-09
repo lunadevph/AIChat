@@ -1,4 +1,4 @@
-@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class, androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class, androidx.compose.material3.ExperimentalMaterial3Api::class, androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 
 package com.android5.ai
 
@@ -59,7 +59,7 @@ fun ApiKeyManagerSheet(settingsManager: SettingsManager, onDismiss: () -> Unit) 
                 OutlinedTextField(query, { query = it }, modifier = Modifier.fillMaxWidth(), singleLine = true,
                     label = { Text(stringResource(R.string.connections_search)) }, shape = MaterialTheme.shapes.medium,
                     leadingIcon = { Icon(Icons.Rounded.Search, null) })
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     FilterChip(!savedOnly, { savedOnly = false }, label = { Text(stringResource(R.string.connections_all)) })
                     FilterChip(savedOnly, { savedOnly = true }, label = { Text(stringResource(R.string.connections_saved)) })
                 }
@@ -150,7 +150,7 @@ private fun KeyEditorDialog(settings: SettingsManager, provider: Providers.Info,
                     modifier = Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.label_api_key)) }, singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password), shape = MaterialTheme.shapes.medium,
                     visualTransformation = if (visible) VisualTransformation.None else PasswordVisualTransformation(),
-                    trailingIcon = { IconButton(enabled = !busy, onClick = { visible = !visible }) {
+                    trailingIcon = { IconButton(shapes = com.android5.ai.ui.theme.ExpressiveIconButtonShapes, enabled = !busy, onClick = { visible = !visible }) {
                         Icon(if (visible) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
                             stringResource(if (visible) R.string.desc_hide_api_key else R.string.desc_show_api_key))
                     } })
