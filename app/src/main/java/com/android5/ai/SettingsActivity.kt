@@ -682,7 +682,12 @@ fun AISettingsSheet(settingsManager: SettingsManager, onDismiss: () -> Unit) {
     var webSearch by remember { mutableStateOf(settingsManager.webSearchEnabled) }
     var toolsEnabled by remember { mutableStateOf(settingsManager.toolsEnabled) }
     var disabledTools by remember { mutableStateOf(settingsManager.disabledTools) }
-    var mcpEndpoint by remember { mutableStateOf(settingsManager.mcpEndpoint) }
+    var mcpEndpoints by remember { mutableStateOf(settingsManager.mcpEndpoints) }
+    var mcpDraft by remember { mutableStateOf("") }
+    val mcpCandidate = remember(mcpDraft) { McpClient.normalizeEndpoint(mcpDraft) }
+    val mcpContext = LocalContext.current
+    val localPermission = "android.permission.ACCESS_LOCAL_NETWORK"
+    val requestLocalNetwork = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
     var showToolPermissions by remember { mutableStateOf(false) }
     var showToolOutput by remember { mutableStateOf(settingsManager.showToolOutput) }
     var streamingEnabled by remember { mutableStateOf(settingsManager.streamingEnabled) }
@@ -701,7 +706,7 @@ fun AISettingsSheet(settingsManager: SettingsManager, onDismiss: () -> Unit) {
         settingsManager.showThinking = showThinking
         settingsManager.webSearchEnabled = webSearch
         settingsManager.toolsEnabled = toolsEnabled
-        if (mcpEndpoint.isBlank() || McpClient.valid(mcpEndpoint.trim())) settingsManager.mcpEndpoint = mcpEndpoint.trim()
+        settingsManager.mcpEndpoints = mcpEndpoints
         settingsManager.disabledTools = disabledTools
         settingsManager.showToolOutput = showToolOutput
         settingsManager.streamingEnabled = streamingEnabled
@@ -789,13 +794,34 @@ fun AISettingsSheet(settingsManager: SettingsManager, onDismiss: () -> Unit) {
                 onCheckedChange = { toolsEnabled = it }
             )
 
+            mcpEndpoints.forEach { endpoint ->
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(endpoint, Modifier.weight(1f), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    IconButton(onClick = { mcpEndpoints = mcpEndpoints - endpoint }) {
+                        Icon(Icons.Rounded.Close, stringResource(R.string.mcp_remove, endpoint))
+                    }
+                }
+            }
             OutlinedTextField(
-                value = mcpEndpoint, onValueChange = { mcpEndpoint = it },
+                value = mcpDraft, onValueChange = { mcpDraft = it },
                 label = { Text(stringResource(R.string.mcp_endpoint)) },
                 supportingText = { Text(stringResource(R.string.mcp_hint)) },
-                isError = mcpEndpoint.isNotBlank() && !McpClient.valid(mcpEndpoint.trim()),
+                isError = mcpDraft.isNotBlank() && mcpCandidate == null,
                 singleLine = true, modifier = Modifier.fillMaxWidth()
             )
+            TextButton(
+                enabled = mcpCandidate != null && mcpCandidate !in mcpEndpoints,
+                onClick = {
+                    val endpoint = mcpCandidate ?: return@TextButton
+                    mcpEndpoints = mcpEndpoints + endpoint
+                    val host = android.net.Uri.parse(endpoint).host.orEmpty()
+                    if (Build.VERSION.SDK_INT >= 37 && (host.contains(':') || host.firstOrNull()?.isDigit() == true) &&
+                        mcpContext.checkSelfPermission(localPermission) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                        requestLocalNetwork.launch(localPermission)
+                    }
+                    mcpDraft = ""
+                }
+            ) { Text(stringResource(R.string.mcp_add)) }
             OutlinedButton(onClick = { showToolPermissions = true }, enabled = toolsEnabled,
                 modifier = Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.tool_permissions_manage))

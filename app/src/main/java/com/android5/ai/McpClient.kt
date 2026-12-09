@@ -22,26 +22,47 @@ internal object McpClient {
         it.isHttps && it.username.isEmpty() && it.password.isEmpty() && it.fragment == null
     } == true
 
-    fun definitions(enabled: Boolean, disabled: Set<String>, anthropic: Boolean = false): List<Map<String, Any>> {
-        if (!enabled) return emptyList()
+    /** Full URLs keep their path. IP:port shorthand defaults to HTTPS and /mcp. */
+    fun normalizeEndpoint(input: String): String? {
+        val value = input.trim()
+        if (value.contains("://")) return value.takeIf(::valid)
+        val match = Regex("""(\[[0-9a-fA-F:._]+]|(?:\d{1,3}\.){3}\d{1,3}):(\d+)(/[^\s]*)?""").matchEntire(value) ?: return null
+        val (host, port, path) = match.destructured
+        if (!host.startsWith("[") && host.split('.').any { it.toInt() > 255 || it != it.toInt().toString() }) return null
+        val portNumber = port.toIntOrNull() ?: return null
+        if (portNumber !in 1..65535) return null
+        return "https://$host:$port${path.ifEmpty { "/mcp" }}".takeIf(::valid)
+    }
+
+    private fun serverId(endpoint: String): String {
+        val host = requireNotNull(endpoint.toHttpUrlOrNull()).host
+        val digest = java.security.MessageDigest.getInstance("SHA-256").digest(endpoint.toByteArray(Charsets.UTF_8))
+        return host + "-" + digest.take(8).joinToString("") { "%02x".format(it) }
+    }
+
+    fun definitions(endpoints: List<String>, disabled: Set<String>, anthropic: Boolean = false): List<Map<String, Any>> {
+        if (endpoints.isEmpty()) return emptyList()
+        val server = mapOf("type" to "string", "enum" to endpoints.map(::serverId))
         return (names - disabled).map { name ->
             val list = name == "mcp_list"
             val properties = if (list) mapOf("cursor" to mapOf("type" to "string"))
                 else mapOf("name" to mapOf("type" to "string"), "arguments" to mapOf("type" to "object"))
-            val schema = mapOf("type" to "object", "properties" to properties,
-                "required" to if (list) emptyList() else listOf("name", "arguments"))
+            val schema = mapOf("type" to "object", "properties" to properties + ("server" to server),
+                "required" to if (list) listOf("server") else listOf("server", "name", "arguments"))
             val description = if (list) "Discover remote MCP tools and their input schemas. Use nextCursor for additional pages."
-                else "Call a remote MCP tool using its name and arguments from mcp_list."
+                else "Call a remote MCP tool on the same server used for mcp_list, with its listed name and arguments."
             if (anthropic) mapOf("name" to name, "description" to description, "input_schema" to schema)
             else mapOf("type" to "function", "function" to mapOf("name" to name, "description" to description, "parameters" to schema))
         }
     }
 
-    fun execute(endpoint: String, call: StreamToolCall): AiTools.Run {
-        require(valid(endpoint)) { "Configure an HTTPS MCP endpoint first" }
+    fun execute(endpoints: List<String>, call: StreamToolCall): AiTools.Run {
         val name = requireNotNull(call.function?.name)
         require(name in names)
         val args = JsonParser.parseString(call.function?.arguments?.ifBlank { "{}" } ?: "{}").asJsonObject
+        val target = args.remove("server")?.asString
+        val endpoint = endpoints.singleOrNull { serverId(it) == target }
+            ?: error("Select a configured MCP server from the tool schema")
         var session: String? = null
         var version = protocol
         fun request() = Request.Builder().url(endpoint).apply {
