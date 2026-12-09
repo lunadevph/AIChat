@@ -815,7 +815,7 @@ fun AISettingsSheet(settingsManager: SettingsManager, onDismiss: () -> Unit) {
                     val endpoint = mcpCandidate ?: return@TextButton
                     mcpEndpoints = mcpEndpoints + endpoint
                     val host = android.net.Uri.parse(endpoint).host.orEmpty()
-                    if (Build.VERSION.SDK_INT >= 37 && (host.contains(':') || host.firstOrNull()?.isDigit() == true) &&
+                    if (Build.VERSION.SDK_INT >= 37 && McpClient.localHost(host) &&
                         mcpContext.checkSelfPermission(localPermission) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
                         requestLocalNetwork.launch(localPermission)
                     }

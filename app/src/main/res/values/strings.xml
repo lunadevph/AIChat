@@ -487,7 +487,7 @@
     <string name="chatgpt_secure_dns_description">If system DNS fails, resolve OpenAI hostnames through Cloudflare over HTTPS. Only DNS names are shared; account credentials stay with OpenAI. Enable this, then retry sign-in.</string>
     <string name="err_incomplete_tool_arguments">The model returned an incomplete tool request. No tools from this step ran. Try writing the file in smaller sections.</string>
     <string name="mcp_endpoint">MCP server URL</string>
-    <string name="mcp_hint">Enter an HTTPS URL or IP:port, for example 192.168.1.20:8443. IP:port uses HTTPS and defaults to /mcp.</string>
+    <string name="mcp_hint">Enter a server URL or local address, such as 192.168.1.20:8000 or localhost:8000. Local addresses use HTTP and default to /mcp.</string>
     <string name="mcp_add">Add server</string>
     <string name="mcp_remove">Remove %1$s</string>
     <string name="mcp_list">List MCP tools</string>

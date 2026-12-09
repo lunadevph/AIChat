@@ -14,24 +14,41 @@ import java.util.concurrent.TimeUnit
 internal object McpClient {
     private const val protocol = "2025-11-25"
     private val supported = setOf(protocol, "2025-06-18", "2025-03-26")
-    private val client = OkHttpClient.Builder().followRedirects(false).retryOnConnectionFailure(false)
+    private val client = OkHttpClient.Builder().addInterceptor(LocalMcpTransport).followRedirects(false).retryOnConnectionFailure(false)
         .callTimeout(45, TimeUnit.SECONDS).build()
     private val gson = Gson()
     val names = setOf("mcp_list", "mcp_call")
     fun valid(url: String) = url.toHttpUrlOrNull()?.let {
-        it.isHttps && it.username.isEmpty() && it.password.isEmpty() && it.fragment == null
+        (it.isHttps || localHost(it.host)) && it.username.isEmpty() && it.password.isEmpty() && it.fragment == null
     } == true
 
-    /** Full URLs keep their path. IP:port shorthand defaults to HTTPS and /mcp. */
+    fun localHost(host: String): Boolean {
+        val literal = host.removeSurrounding("[", "]")
+        if (literal == "localhost") return true
+        if (':' in literal) {
+            val address = runCatching { java.net.InetAddress.getByName(literal) }.getOrNull() ?: return false
+            return address.isLoopbackAddress || address.isLinkLocalAddress ||
+                (address.address.size == 16 && (address.address[0].toInt() and 0xfe) == 0xfc)
+        }
+        val parts = literal.split('.')
+        if (parts.size != 4 || parts.any { it.toIntOrNull()?.let { n -> n in 0..255 && n.toString() == it } != true }) return false
+        val first = parts[0].toInt()
+        val second = parts[1].toInt()
+        return first == 127 || first == 10 || first == 192 && second == 168 ||
+            first == 172 && second in 16..31 || first == 169 && second == 254
+    }
+
+    /** Full URLs keep their scheme and path. Shorthand uses HTTP on the local network. */
     fun normalizeEndpoint(input: String): String? {
         val value = input.trim()
         if (value.contains("://")) return value.takeIf(::valid)
-        val match = Regex("""(\[[0-9a-fA-F:._]+]|(?:\d{1,3}\.){3}\d{1,3}):(\d+)(/[^\s]*)?""").matchEntire(value) ?: return null
+        val match = Regex("""(localhost|\[[0-9a-fA-F:._]+]|(?:\d{1,3}\.){3}\d{1,3}):(\d+)(/[^\s]*)?""").matchEntire(value) ?: return null
         val (host, port, path) = match.destructured
-        if (!host.startsWith("[") && host.split('.').any { it.toInt() > 255 || it != it.toInt().toString() }) return null
+        if (host != "localhost" && !host.startsWith("[") && host.split('.').any { it.toInt() > 255 || it != it.toInt().toString() }) return null
         val portNumber = port.toIntOrNull() ?: return null
         if (portNumber !in 1..65535) return null
-        return "https://$host:$port${path.ifEmpty { "/mcp" }}".takeIf(::valid)
+        val scheme = if (localHost(host)) "http" else "https"
+        return "$scheme://$host:$port${path.ifEmpty { "/mcp" }}".takeIf(::valid)
     }
 
     private fun serverId(endpoint: String): String {
