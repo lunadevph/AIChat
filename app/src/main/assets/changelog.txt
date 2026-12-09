@@ -1,2 +1,2 @@
-- Add multiple MCP servers in AI Settings and use their tools in the same chat. Your existing server carries over automatically.
-- Connect to an MCP server on your phone or local network over HTTP. Enter localhost:8000 or a LAN IP and port to use the default /mcp path, or enter a custom path.
+- Preview SVG artwork in assistant replies and display standalone links to JPEG, PNG, WebP, GIF, AVIF and SVG images.
+- See images returned by compatible providers and images linked from the chat workspace.

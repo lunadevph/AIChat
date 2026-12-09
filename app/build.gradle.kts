@@ -552,6 +552,7 @@ dependencies {
     implementation(libs.mikepenz.markdown.code)
     implementation(libs.mikepenz.markdown.coil)
     implementation(libs.coil.compose)
+    implementation(libs.coil.svg)
     implementation(libs.retrofit)
     implementation(libs.retrofit.gson)
     implementation(libs.okhttp.logging)

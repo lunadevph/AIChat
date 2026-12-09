@@ -15,7 +15,11 @@ internal class ProviderTextAdapter : JsonDeserializer<String> {
         value.isJsonArray -> value.asJsonArray.joinToString("") { text(it) }
         value.isJsonObject -> {
             val block = value.asJsonObject
-            if (block.has("text")) text(block["text"])
+            if (block.has("image_url")) {
+                val image = block["image_url"]
+                val url = if (image.isJsonObject) image.asJsonObject["url"] else image
+                if (url?.isJsonPrimitive == true) ReplyImages.markdown(url.asString) else ""
+            } else if (block.has("text")) text(block["text"])
             else if (block.has("value")) text(block["value"])
             else ""
         }

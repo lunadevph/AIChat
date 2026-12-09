@@ -1440,6 +1440,8 @@ fun MessageBubble(
                                     content = content,
                                     color = contentColor
                                 )
+                            } else if (!isUser && content.trimStart().startsWith("<svg") && content.trimEnd().endsWith("</svg>")) {
+                                ReplySvg(content)
                             } else if (content.contains("```")) {
                                 val parts =
                                     content.split("```")
@@ -1458,6 +1460,9 @@ fun MessageBubble(
                                             trimmedPart
                                                 .substringAfter("\n", "")
                                                 .trim()
+
+                                        if (!isUser && (lang.equals("svg", true) || code.startsWith("<svg")) &&
+                                            code.contains("<svg") && code.endsWith("</svg>")) ReplySvg(code)
 
                                         Surface(
                                             modifier = Modifier
@@ -1549,7 +1554,7 @@ fun MessageBubble(
                                         }
                                     } else if (part.isNotBlank()) {
                                         Markdown(
-                                            content = part,
+                                            content = if (isUser) part else remember(part) { ReplyImages.displayText(part, java.io.File(context.filesDir, ToolFiles.DIR)) },
                                             modifier = Modifier.padding(
                                                 horizontal = 14.dp,
                                                 vertical = 8.dp
@@ -1567,7 +1572,7 @@ fun MessageBubble(
                                 }
                             } else {
                                 Markdown(
-                                    content = content,
+                                    content = if (isUser) content else remember(content) { ReplyImages.displayText(content, java.io.File(context.filesDir, ToolFiles.DIR)) },
                                     modifier = Modifier.padding(
                                         horizontal = 14.dp,
                                         vertical = 10.dp
@@ -1869,4 +1874,14 @@ class ChatViewModelFactory(
             settingsManager
         ) as T
     }
+}
+
+@Composable
+private fun ReplySvg(svg: String) {
+    AsyncImage(
+        model = remember(svg) { svg.toByteArray(Charsets.UTF_8) },
+        contentDescription = stringResource(R.string.desc_reply_image),
+        contentScale = ContentScale.Fit,
+        modifier = Modifier.fillMaxWidth().heightIn(min = 96.dp, max = 320.dp).padding(8.dp)
+    )
 }

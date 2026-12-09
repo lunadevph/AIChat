@@ -34,7 +34,8 @@ data class StreamDelta(
     @SerializedName("reasoning_content") val reasoningContent: String? = null,
     val reasoning: String? = null,
     /** Native function call deltas, assembled by index while streaming. */
-    @SerializedName("tool_calls") val toolCalls: List<StreamToolCall>? = null
+    @SerializedName("tool_calls") val toolCalls: List<StreamToolCall>? = null,
+    val images: List<ContentPart>? = null
 ) {
     val thinking: String? get() = reasoningContent ?: reasoning
 }
@@ -156,7 +157,8 @@ data class AssistantMessage(
     @SerializedName("reasoning_content") val reasoningContent: String? = null,
     val reasoning: String? = null,
     /** Native function calls returned by the provider. */
-    @SerializedName("tool_calls") val toolCalls: List<StreamToolCall>? = null
+    @SerializedName("tool_calls") val toolCalls: List<StreamToolCall>? = null,
+    val images: List<ContentPart>? = null
 ) {
     val thinking: String? get() = reasoningContent ?: reasoning
 }

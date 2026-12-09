@@ -783,7 +783,7 @@ class ChatViewModel(application: Application, private val settingsManager: Setti
             }
         }
 
-        val raw = contentBuilder.toString()
+        val raw = withContext(Dispatchers.IO) { saveReplyImages(contentBuilder.toString(), null) }
         val reasoning = thinkingBuilder.toString().takeIf { it.isNotBlank() }
         withContext(Dispatchers.Main) {
             previewReply(visibleText(raw, streaming = false), reasoning)
@@ -906,12 +906,13 @@ class ChatViewModel(application: Application, private val settingsManager: Setti
                         finishReason = ReplyRecovery.finishReason(choice.finishReason) ?: finishReason
                         val delta = choice.delta
                         delta?.toolCalls.orEmpty().forEach { toolCalls.add(it) }
-                        delta?.content?.let { contentBuilder.append(it) }
+                        delta?.content?.let { contentBuilder.append(saveReplyImages(it, delta.images)) }
+                            ?: delta?.images?.let { contentBuilder.append(saveReplyImages("", it)) }
                         delta?.refusal?.let { contentBuilder.append(it) }
                         delta?.thinking?.let { reasoningBuilder.append(it) }
                         // Some compatible servers put a whole message in an SSE event.
                         choice.message?.let { message ->
-                            message.content?.let { contentBuilder.append(it) }
+                            contentBuilder.append(saveReplyImages(message.content.orEmpty(), message.images))
                             message.refusal?.let { contentBuilder.append(it) }
                             message.thinking?.let { reasoningBuilder.append(it) }
                             message.toolCalls.orEmpty().forEachIndexed { index, call -> toolCalls.add(call.copy(index = index)) }
@@ -941,7 +942,7 @@ class ChatViewModel(application: Application, private val settingsManager: Setti
 
         // The message stays in its slot; finalizeTurn() decides what the transcript
         // shows and which tool calls to run.
-        val raw = contentBuilder.toString()
+        val raw = withContext(Dispatchers.IO) { saveReplyImages(contentBuilder.toString(), null) }
         val reasoning = reasoningBuilder.toString().takeIf { it.isNotBlank() }
         withContext(Dispatchers.Main) {
             previewReply(visibleText(raw, streaming = false), reasoning)
@@ -961,7 +962,15 @@ class ChatViewModel(application: Application, private val settingsManager: Setti
         return appendOpenAiResponse(response)
     }
 
-    private fun appendOpenAiResponse(response: ChatResponse): ToolReply? {
+    private fun saveReplyImages(content: String, images: List<ContentPart>?): String {
+        val text = if (images.isNullOrEmpty()) content else content + images.joinToString("") {
+            it.imageUrl?.url?.let(ReplyImages::markdown).orEmpty()
+        }
+        return if (text.contains("data:image/", ignoreCase = true))
+            ReplyImages.materialize(text, File(context.filesDir, "reply-images")) else text
+    }
+
+    private suspend fun appendOpenAiResponse(response: ChatResponse): ToolReply? {
         response.error?.let { throw java.io.IOException(it.message ?: "Provider returned an error") }
         val choice = response.choices.orEmpty().firstOrNull() ?: return null
         val assistantMsg = choice.message ?: return ToolReply("", -1, null, finishReason = choice.finishReason)
@@ -969,7 +978,9 @@ class ChatViewModel(application: Application, private val settingsManager: Setti
         val calls = assistantMsg.toolCalls.orEmpty()
 
         val reasoning = assistantMsg.thinking?.takeIf { it.isNotBlank() }
-        val raw = assistantMsg.content?.takeIf { it.isNotBlank() } ?: assistantMsg.refusal.orEmpty()
+        val raw = withContext(Dispatchers.IO) {
+            saveReplyImages(assistantMsg.content?.takeIf { it.isNotBlank() } ?: assistantMsg.refusal.orEmpty(), assistantMsg.images)
+        }
         val index = previewReply(visibleText(raw, streaming = false), reasoning)
         return ToolReply(raw, index, reasoning, calls, ReplyRecovery.finishReason(choice.finishReason))
     }

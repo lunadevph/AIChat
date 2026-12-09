@@ -4,7 +4,10 @@ import android.app.Application
 import android.content.Intent
 import android.os.Process
 
-class AIApplication : Application() {
+class AIApplication : Application(), coil.ImageLoaderFactory {
+    override fun newImageLoader() = coil.ImageLoader.Builder(this)
+        .components { add(coil.decode.SvgDecoder.Factory()) }
+        .build()
 
     override fun onCreate() {
         super.onCreate()

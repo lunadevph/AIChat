@@ -492,4 +492,5 @@
     <string name="mcp_remove">Remove %1$s</string>
     <string name="mcp_list">List MCP tools</string>
     <string name="mcp_call">Run MCP tool</string>
+    <string name="desc_reply_image">Image from assistant</string>
 </resources>

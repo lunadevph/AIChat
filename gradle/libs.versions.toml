@@ -43,6 +43,7 @@ mikepenz-markdown-code = { group = "com.mikepenz", name = "multiplatform-markdow
 mikepenz-markdown-coil = { group = "com.mikepenz", name = "multiplatform-markdown-renderer-coil2-android", version.ref = "mikepenzMarkdown" }
 androidx-lifecycle-viewmodel-compose = { group = "androidx.lifecycle", name = "lifecycle-viewmodel-compose", version.ref = "lifecycleRuntimeKtx" }
 coil-compose = { group = "io.coil-kt", name = "coil-compose", version.ref = "coil" }
+coil-svg = { group = "io.coil-kt", name = "coil-svg", version.ref = "coil" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
