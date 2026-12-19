@@ -53,5 +53,5 @@ if (( extract_status != 0 )); then
   exit "$extract_status"
 fi
 count=$(find "$output" -type f -name '*.png' | wc -l)
-[[ "$count" -eq 16 ]] || { echo "Expected 16 screenshots, found $count." >&2; exit 1; }
+[[ "$count" -eq 18 ]] || { echo "Expected 18 screenshots, found $count." >&2; exit 1; }
 echo "Captured $count screenshots in $output."

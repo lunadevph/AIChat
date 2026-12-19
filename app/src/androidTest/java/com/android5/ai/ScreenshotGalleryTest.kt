@@ -130,7 +130,12 @@ class ScreenshotGalleryTest {
             capture("03-chat-light")
             action(R.string.desc_open_menu).performClick()
             text(R.string.label_conversations).assertIsDisplayed()
+            hideKeyboard(scenario)
             capture("04-history")
+            compose.onNodeWithContentDescription(context.getString(R.string.chat_actions_for, second.title)).performClick()
+            text(R.string.chat_pin).performClick()
+            assertTrue(requireNotNull(store.loadConversation(second.id)).pinned)
+            capture("04b-pinned-history")
             compose.onNodeWithTag("conversation-search").performTextInput("Weekend")
             text(R.string.chat_no_matches).assertDoesNotExist()
             compose.onNodeWithText(second.title).assertIsDisplayed()
@@ -162,6 +167,13 @@ class ScreenshotGalleryTest {
             action(R.string.menu_change_model).performClick()
             text(R.string.menu_change_model).assertIsDisplayed()
             capture("07-model-picker")
+            compose.onAllNodesWithContentDescription(label(R.string.model_add_favorite))
+                .onFirst().assertIsDisplayed().performClick()
+            assertEquals(1, settings.favoriteModels.size)
+            text(R.string.model_favorites).performClick()
+            compose.onAllNodesWithContentDescription(label(R.string.model_remove_favorite))
+                .assertCountEquals(1)
+            capture("07b-favorite-models")
         }
 
         // Reopen the activity with a fresh ViewModel, not only a chat switch.
