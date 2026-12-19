@@ -182,6 +182,10 @@ private fun UpdatesScreen(settings: SettingsManager, onBack: () -> Unit) {
                     state == UpdateState.Failed || required -> MaterialTheme.colorScheme.errorContainer
                     newer -> MaterialTheme.colorScheme.primaryContainer
                     else -> MaterialTheme.colorScheme.secondaryContainer
+                }, contentColor = when {
+                    state == UpdateState.Failed || required -> MaterialTheme.colorScheme.onErrorContainer
+                    newer -> MaterialTheme.colorScheme.onPrimaryContainer
+                    else -> MaterialTheme.colorScheme.onSecondaryContainer
                 }) {
                     Column(Modifier.fillMaxWidth().padding(22.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -192,8 +196,8 @@ private fun UpdatesScreen(settings: SettingsManager, onBack: () -> Unit) {
                                 newer -> Icons.Rounded.SystemUpdate
                                 else -> Icons.Rounded.Verified
                             }, null, Modifier.size(36.dp))
-                            Text(stringResource(statusTitle), style = MaterialTheme.typography.headlineSmall,
-                                fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                            Text(stringResource(statusTitle), style = MaterialTheme.typography.headlineSmallEmphasized,
+                                modifier = Modifier.weight(1f))
                         }
                         if (newer) config?.appLatestVersion?.takeIf { it.isNotBlank() }?.let { version ->
                             Text(version, style = MaterialTheme.typography.displaySmallEmphasized)
@@ -204,7 +208,7 @@ private fun UpdatesScreen(settings: SettingsManager, onBack: () -> Unit) {
                             Text(stringResource(R.string.updates_last_checked, it), style = MaterialTheme.typography.labelMedium)
                         }
                         if (state != UpdateState.Checking && !downloading) {
-                            OutlinedButton(onClick = { attempt++ }) {
+                            FilledTonalButton(onClick = { attempt++ }, modifier = Modifier.fillMaxWidth(), shapes = com.android5.ai.ui.theme.ExpressiveButtonShapes) {
                                 Icon(Icons.Rounded.Refresh, null, Modifier.size(18.dp))
                                 Spacer(Modifier.width(8.dp))
                                 Text(stringResource(R.string.btn_check_again))
@@ -297,7 +301,7 @@ private fun UpdateSection(title: String, content: @Composable ColumnScope.() -> 
     Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerLow,
         modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Text(title, style = MaterialTheme.typography.titleMediumEmphasized)
             content()
         }
     }

@@ -450,8 +450,10 @@ fun ChatScreen(
         }
 
         Scaffold(
+            containerColor = MaterialTheme.colorScheme.surface,
             topBar = {
                 CenterAlignedTopAppBar(
+                    colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
                     navigationIcon = {
                         IconButton(
                             onClick = {
@@ -494,8 +496,7 @@ fun ChatScreen(
                                     showModelSheet = true
                                 },
                                 shape = RoundedCornerShape(50),
-                                color = MaterialTheme.colorScheme.surfaceContainerHighest
-                                    .copy(alpha = 0.8f),
+                                color = MaterialTheme.colorScheme.secondaryContainer,
                                 border = BorderStroke(
                                     1.2.dp,
                                     MaterialTheme.colorScheme.outlineVariant
@@ -546,7 +547,7 @@ fun ChatScreen(
                                         text = modelName,
                                         style = MaterialTheme.typography.labelMedium,
                                         fontWeight = FontWeight.SemiBold,
-                                        color = MaterialTheme.colorScheme.onSurface,
+                                        color = MaterialTheme.colorScheme.onSecondaryContainer,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
                                         modifier = Modifier.widthIn(max = 88.dp)
@@ -670,20 +671,19 @@ fun ChatScreen(
                 ) {
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = MaterialTheme.shapes.large,
+                        shape = MaterialTheme.shapes.extraLarge,
                         color = MaterialTheme.colorScheme.surfaceContainerHigh,
                         border = BorderStroke(
                             1.dp,
-                            MaterialTheme.colorScheme.outlineVariant
-                                .copy(alpha = 0.5f)
-                        ),
-                        tonalElevation = 3.dp
+                            if (inputText.isNotBlank()) MaterialTheme.colorScheme.primary
+                            else MaterialTheme.colorScheme.outlineVariant
+                        )
                     ) {
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(
-                                    horizontal = 10.dp,
+                                    horizontal = 12.dp,
                                     vertical = 8.dp
                                 )
                         ) {
@@ -740,54 +740,50 @@ fun ChatScreen(
                                 }
                             }
 
+                            OutlinedTextField(
+                                value = inputText,
+                                onValueChange = {
+                                    inputText = it
+                                },
+                                modifier = Modifier.fillMaxWidth(),
+                                placeholder = {
+                                    Text(
+                                        stringResource(
+                                            R.string.placeholder_message
+                                        ),
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                },
+                                shape = MaterialTheme.shapes.large,
+                                maxLines = 5,
+                                colors = OutlinedTextFieldDefaults.colors(
+                                    focusedBorderColor = Color.Transparent,
+                                    unfocusedBorderColor = Color.Transparent,
+                                    disabledBorderColor = Color.Transparent,
+                                    focusedContainerColor = Color.Transparent,
+                                    unfocusedContainerColor = Color.Transparent,
+                                    cursorColor = MaterialTheme.colorScheme.primary,
+                                    focusedTextColor = MaterialTheme.colorScheme.onSurface,
+                                    unfocusedTextColor = MaterialTheme.colorScheme.onSurface
+                                )
+                            )
+
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
                             ) {
                                 ToggleButton(
                                     checked = webSearchOn,
                                     onCheckedChange = { settingsManager.webSearchEnabled = it },
-                                    modifier = Modifier.semantics { contentDescription = webSearchDescription },
+                                    modifier = Modifier.weight(1f, fill = false).semantics { contentDescription = webSearchDescription },
                                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
                                 ) {
                                     Icon(Icons.Rounded.Public, null, Modifier.size(18.dp))
                                     Spacer(Modifier.width(6.dp))
-                                    Text(webSearchDescription, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text(stringResource(R.string.setting_web_search), maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 }
-                            }
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.Bottom
-                            ) {
-                                OutlinedTextField(
-                                    value = inputText,
-                                    onValueChange = {
-                                        inputText = it
-                                    },
-                                    modifier = Modifier.weight(1f),
-                                    placeholder = {
-                                        Text(
-                                            stringResource(
-                                                R.string.placeholder_message
-                                            ),
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                    },
-                                    shape = MaterialTheme.shapes.large,
-                                    maxLines = 5,
-                                    colors = OutlinedTextFieldDefaults.colors(
-                                        focusedBorderColor = Color.Transparent,
-                                        unfocusedBorderColor = Color.Transparent,
-                                        disabledBorderColor = Color.Transparent,
-                                        focusedContainerColor = Color.Transparent,
-                                        unfocusedContainerColor = Color.Transparent,
-                                        cursorColor = MaterialTheme.colorScheme.primary,
-                                        focusedTextColor = MaterialTheme.colorScheme.onSurface,
-                                        unfocusedTextColor = MaterialTheme.colorScheme.onSurface
-                                    )
-                                )
-
-                                Spacer(Modifier.width(6.dp))
+                                Spacer(Modifier.width(8.dp))
 
                                 // Expressive split button: the leading half sends (or
                                 // stops), the trailing half opens the attach menu.
@@ -934,20 +930,20 @@ fun ChatScreen(
                         ) {
                             AppLogo(size = 56.dp)
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                Text(stringResource(R.string.empty_greeting), style = MaterialTheme.typography.headlineSmall)
+                                Text(stringResource(R.string.empty_greeting), style = MaterialTheme.typography.headlineMediumEmphasized)
                                 Text(stringResource(R.string.empty_suggestions_hint), style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }
                         val suggestions = listOf(
-                            stringResource(R.string.suggestion_explain_title) to
-                                stringResource(R.string.suggestion_explain_prompt),
-                            stringResource(R.string.suggestion_debug_title) to
-                                stringResource(R.string.suggestion_debug_prompt),
-                            stringResource(R.string.suggestion_email_title) to
-                                stringResource(R.string.suggestion_email_prompt),
-                            stringResource(R.string.suggestion_ideas_title) to
-                                stringResource(R.string.suggestion_ideas_prompt)
+                            Triple(stringResource(R.string.suggestion_explain_title),
+                                stringResource(R.string.suggestion_explain_prompt), Icons.Rounded.School),
+                            Triple(stringResource(R.string.suggestion_debug_title),
+                                stringResource(R.string.suggestion_debug_prompt), Icons.Rounded.Code),
+                            Triple(stringResource(R.string.suggestion_email_title),
+                                stringResource(R.string.suggestion_email_prompt), Icons.Rounded.Email),
+                            Triple(stringResource(R.string.suggestion_ideas_title),
+                                stringResource(R.string.suggestion_ideas_prompt), Icons.Rounded.Lightbulb)
                         )
 
                         BoxWithConstraints(Modifier.widthIn(max = 560.dp).fillMaxWidth().padding(bottom = 16.dp)) {
@@ -955,7 +951,7 @@ fun ChatScreen(
                             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 suggestions.chunked(columns).forEach { group ->
                                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        group.forEach { (title, prompt) ->
+                                        group.forEach { (title, prompt, icon) ->
                                             Surface(
                                                 onClick = {
                                                     followLatest = true
@@ -965,12 +961,10 @@ fun ChatScreen(
                                                 shape = MaterialTheme.shapes.large,
                                                 color = MaterialTheme.colorScheme.surfaceContainerHigh
                                             ) {
-                                                Row(Modifier.heightIn(min = 56.dp).padding(14.dp),
-                                                    verticalAlignment = Alignment.CenterVertically,
-                                                    horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                                    Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
-                                                    Icon(Icons.AutoMirrored.Rounded.Send, null, Modifier.size(16.dp),
-                                                        tint = MaterialTheme.colorScheme.primary)
+                                                Column(Modifier.heightIn(min = 96.dp).padding(14.dp),
+                                                    verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                                    Icon(icon, null, Modifier.size(24.dp), tint = MaterialTheme.colorScheme.primary)
+                                                    Text(title, style = MaterialTheme.typography.titleMediumEmphasized)
                                                 }
                                             }
                                         }

@@ -84,6 +84,7 @@ class SettingsActivity : ComponentActivity() {
                 Scaffold(
                     topBar = {
                         TopAppBar(
+                            colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
                             title = {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Surface(
@@ -134,12 +135,10 @@ class SettingsActivity : ComponentActivity() {
                         
                         Surface(
                             shape = MaterialTheme.shapes.large,
-                            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
-                            tonalElevation = 1.dp,
+                            color = MaterialTheme.colorScheme.surface,
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Column {
+                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 val configuredCount = settingsManager.getAllConfiguredProviders().size
                                 SettingsGroupItem(
                                     title = stringResource(R.string.settings_api_keys_title),
@@ -149,20 +148,12 @@ class SettingsActivity : ComponentActivity() {
                                     trailingBadge = "$configuredCount/${Providers.all(settingsManager.customProviders).size}",
                                     onClick = { showApiKeyManager = true }
                                 )
-                                HorizontalDivider(
-                                    modifier = Modifier.padding(horizontal = 16.dp),
-                                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
-                                )
                                 SettingsGroupItem(
                                     title = stringResource(R.string.settings_ai_title),
                                     subtitle = stringResource(R.string.settings_ai_subtitle),
                                     icon = Icons.AutoMirrored.Rounded.Notes,
                                     badgeColor = MaterialTheme.colorScheme.secondary,
                                     onClick = { showAISettings = true }
-                                )
-                                HorizontalDivider(
-                                    modifier = Modifier.padding(horizontal = 16.dp),
-                                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
                                 )
                                 SettingsGroupItem(
                                     title = stringResource(R.string.settings_appearance_title),
@@ -179,12 +170,10 @@ class SettingsActivity : ComponentActivity() {
 
                         Surface(
                             shape = MaterialTheme.shapes.large,
-                            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
-                            tonalElevation = 1.dp,
+                            color = MaterialTheme.colorScheme.surface,
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Column {
+                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 SettingsGroupItem(
                                     title = stringResource(R.string.settings_update_title),
                                     subtitle = stringResource(R.string.settings_update_subtitle),
@@ -194,10 +183,6 @@ class SettingsActivity : ComponentActivity() {
                                         startActivity(Intent(this@SettingsActivity, UpdateActivity::class.java))
                                     }
                                 )
-                                HorizontalDivider(
-                                    modifier = Modifier.padding(horizontal = 16.dp),
-                                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
-                                )
                                 SettingsGroupItem(
                                     title = stringResource(R.string.settings_backup_title),
                                     subtitle = stringResource(R.string.settings_backup_subtitle),
@@ -205,7 +190,6 @@ class SettingsActivity : ComponentActivity() {
                                     badgeColor = MaterialTheme.colorScheme.tertiary,
                                     onClick = { showBackup = true }
                                 )
-                                HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant)
                                 SettingsGroupItem(
                                     title = stringResource(R.string.settings_about_title),
                                     subtitle = stringResource(R.string.settings_about_subtitle),
@@ -214,13 +198,9 @@ class SettingsActivity : ComponentActivity() {
                                     onClick = { showAboutApp = true }
                                 )
                                 if (BuildConfig.DEBUG) {
-                                    HorizontalDivider(
-                                        modifier = Modifier.padding(horizontal = 16.dp),
-                                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
-                                    )
                                     SettingsGroupItem(
-                                        title = "Diagnostics",
-                                        subtitle = "Build status, release notes, backup and debug info",
+                                        title = stringResource(R.string.diagnostics_title),
+                                        subtitle = stringResource(R.string.diagnostics_subtitle),
                                         icon = Icons.Rounded.BugReport,
                                         badgeColor = MaterialTheme.colorScheme.tertiary,
                                         onClick = {
@@ -266,8 +246,8 @@ class SettingsActivity : ComponentActivity() {
 @Composable
 fun SettingsSectionHeader(text: String) {
     Text(
-        text = text.uppercase(),
-        style = MaterialTheme.typography.labelMedium,
+        text = text,
+        style = MaterialTheme.typography.titleSmallEmphasized,
         fontWeight = FontWeight.Bold,
         color = MaterialTheme.colorScheme.primary,
         modifier = Modifier
@@ -287,7 +267,8 @@ fun SettingsGroupItem(
 ) {
     Surface(
         onClick = onClick,
-        color = Color.Transparent,
+        shape = MaterialTheme.shapes.small,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
         modifier = Modifier
             .fillMaxWidth()
             .semantics { this.role = Role.Button }
@@ -353,9 +334,8 @@ fun SettingsSwitchRow(
     Surface(
         checked = checked, onCheckedChange = onCheckedChange, enabled = enabled,
         shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
-        tonalElevation = 1.dp,
+        color = if (checked) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
+        contentColor = if (checked) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurface,
         modifier = Modifier
             .fillMaxWidth()
             .semantics(mergeDescendants = true) {
@@ -753,7 +733,8 @@ fun AISettingsSheet(settingsManager: SettingsManager, onDismiss: () -> Unit) {
             saveSettings()
             onDismiss()
         },
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        shape = com.android5.ai.ui.theme.ExpressiveSheetShape
     ) {
         Column(
             modifier = Modifier
@@ -764,11 +745,8 @@ fun AISettingsSheet(settingsManager: SettingsManager, onDismiss: () -> Unit) {
                 .padding(bottom = 36.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            Column {
-                Text(stringResource(R.string.settings_ai_title), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                Spacer(Modifier.height(4.dp))
-                Text(stringResource(R.string.settings_ai_subtitle), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
+            ExpressivePageHeader(stringResource(R.string.settings_ai_title),
+                stringResource(R.string.settings_ai_subtitle), Icons.Rounded.Tune)
 
             SettingsSwitchRow(
                 title = stringResource(R.string.setting_show_thinking),
@@ -1146,7 +1124,8 @@ fun AISettingsSheet(settingsManager: SettingsManager, onDismiss: () -> Unit) {
 fun AboutAppSheet(onDismiss: () -> Unit) {
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        shape = com.android5.ai.ui.theme.ExpressiveSheetShape
     ) {
         Column(
             modifier = Modifier
@@ -1162,7 +1141,7 @@ fun AboutAppSheet(onDismiss: () -> Unit) {
                 size = 72.dp,
                 contentDescription = stringResource(R.string.app_name)
             )
-            Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineMediumEmphasized)
             Text(stringResource(R.string.about_creator), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             
             Surface(

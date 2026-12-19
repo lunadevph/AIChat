@@ -40,12 +40,10 @@ fun ProviderPicker(
         providers.forEach { info ->
             val isSelected = info.name == selected
             Surface(
-                shape = MaterialTheme.shapes.medium,
-                color = if (isSelected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f)
-                        else MaterialTheme.colorScheme.surfaceContainerHigh,
-                border = if (isSelected) BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
-                         else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
-                tonalElevation = if (isSelected) 3.dp else 0.dp,
+                shape = MaterialTheme.shapes.large,
+                color = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
+                contentColor = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
+                border = if (isSelected) BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary) else null,
                 modifier = Modifier
                     .fillMaxWidth()
                     .semantics {
@@ -80,14 +78,14 @@ fun ProviderPicker(
                             info.name,
                             style = if (compact) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onSurface
+                            color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
                         )
                         Spacer(Modifier.height(2.dp))
                         Text(
                             info.tagline,
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1
+                            maxLines = 2
                         )
                     }
                     SelectionIndicator(isSelected)

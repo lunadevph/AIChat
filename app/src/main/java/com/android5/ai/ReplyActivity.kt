@@ -36,13 +36,21 @@ fun ReplyActivity(status: LoadingStatus, toolName: String?, retryIn: Int) {
         LoadingStatus.RATE_LIMITED -> Icons.Rounded.Schedule
         else -> Icons.Rounded.MoreHoriz
     }
-    Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp)
-        .semantics { liveRegion = LiveRegionMode.Polite },
-        horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        if (status == LoadingStatus.THINKING) ThinkingDots()
-        else Icon(icon, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
-        if (status == LoadingStatus.RATE_LIMITED) Text(label, style = MaterialTheme.typography.labelLarge)
-        else ShiningActivityText(label)
+    Surface(
+        modifier = Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
+        shape = MaterialTheme.shapes.large,
+        color = if (status == LoadingStatus.RATE_LIMITED) MaterialTheme.colorScheme.tertiaryContainer
+            else MaterialTheme.colorScheme.surfaceContainerLow,
+        contentColor = if (status == LoadingStatus.RATE_LIMITED) MaterialTheme.colorScheme.onTertiaryContainer
+            else MaterialTheme.colorScheme.onSurface
+    ) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (status == LoadingStatus.THINKING) ThinkingDots()
+            else Icon(icon, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
+            if (status == LoadingStatus.RATE_LIMITED) Text(label, style = MaterialTheme.typography.labelLarge)
+            else ShiningActivityText(label)
+        }
     }
 }
 

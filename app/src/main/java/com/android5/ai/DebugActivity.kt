@@ -20,6 +20,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -106,10 +107,11 @@ private fun DebugScreen(settingsManager: SettingsManager, onBack: () -> Unit) {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Diagnostics") },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                title = { Text(stringResource(R.string.diagnostics_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBack, shapes = ExpressiveIconButtonShapes) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.desc_back))
                     }
                 }
             )
@@ -125,9 +127,9 @@ private fun DebugScreen(settingsManager: SettingsManager, onBack: () -> Unit) {
         ) {
             // Build status
             Surface(
-                shape = MaterialTheme.shapes.large,
-                color = if (official) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f)
-                        else MaterialTheme.colorScheme.errorContainer,
+                shape = MaterialTheme.shapes.extraLarge,
+                color = if (official) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.errorContainer,
+                contentColor = if (official) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onErrorContainer,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(Modifier.padding(16.dp)) {
@@ -135,9 +137,7 @@ private fun DebugScreen(settingsManager: SettingsManager, onBack: () -> Unit) {
                         if (official) {
                             if (BuildConfig.DEBUG) "Official build (debug)" else "Official build"
                         } else "Unofficial build",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = if (official) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onErrorContainer
+                        style = MaterialTheme.typography.headlineSmallEmphasized
                     )
                     Text(
                         "Signing fingerprint: $fingerprint",
@@ -271,12 +271,11 @@ private fun DebugScreen(settingsManager: SettingsManager, onBack: () -> Unit) {
 private fun DebugCard(title: String, content: @Composable ColumnScope.() -> Unit) {
     Surface(
         shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(Modifier.padding(16.dp)) {
-            Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+            Text(title, style = MaterialTheme.typography.titleMediumEmphasized)
             Spacer(Modifier.height(8.dp))
             content()
         }
@@ -285,8 +284,8 @@ private fun DebugCard(title: String, content: @Composable ColumnScope.() -> Unit
 
 @Composable
 private fun DebugRow(label: String, value: String) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(value, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold)
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(value, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
     }
 }

@@ -36,7 +36,9 @@ import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.DeleteSweep
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.FolderOpen
+import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -215,8 +217,10 @@ private fun ToolFilesScreen(initialFile: String?, onBack: () -> Unit) {
                 }
             } else if (loadFailed) {
                 Column(Modifier.align(Alignment.Center).padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(stringResource(R.string.workspace_operation_failed), style = MaterialTheme.typography.bodyLarge)
-                    TextButton(onClick = { scope.launch { refresh() } }) { Text(stringResource(R.string.btn_retry)) }
+                    ExpressivePageHeader(stringResource(R.string.title_tool_files),
+                        stringResource(R.string.workspace_operation_failed), Icons.Rounded.ErrorOutline, isError = true)
+                    Spacer(Modifier.height(14.dp))
+                    FilledTonalButton(onClick = { scope.launch { refresh() } }) { Text(stringResource(R.string.btn_retry)) }
                 }
             } else if (entries.isEmpty()) {
                 EmptyToolFiles()
@@ -304,8 +308,8 @@ private fun EmptyToolFiles() {
             modifier = Modifier
                 .size(64.dp)
                 .background(
-                    MaterialTheme.colorScheme.surfaceContainerHigh,
-                    MaterialTheme.shapes.medium
+                    MaterialTheme.colorScheme.primaryContainer,
+                    MaterialTheme.shapes.extraLarge
                 ),
             contentAlignment = Alignment.Center
         ) {
@@ -313,7 +317,7 @@ private fun EmptyToolFiles() {
                 Icons.Rounded.FolderOpen,
                 contentDescription = null,
                 modifier = Modifier.size(30.dp),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                tint = MaterialTheme.colorScheme.onPrimaryContainer
             )
         }
 
@@ -321,8 +325,7 @@ private fun EmptyToolFiles() {
 
         Text(
             stringResource(R.string.empty_tool_files_title),
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
+            style = MaterialTheme.typography.headlineSmallEmphasized,
             textAlign = TextAlign.Center
         )
 
@@ -347,13 +350,8 @@ private fun ToolFileRow(
 
     Surface(
         onClick = onOpen,
-        shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        border = BorderStroke(
-            1.dp,
-            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
-        ),
-        tonalElevation = 1.dp,
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
         modifier = Modifier
             .fillMaxWidth()
             .semantics { this.role = Role.Button }

@@ -96,7 +96,8 @@ fun ModelPickerSheet(
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        shape = com.android5.ai.ui.theme.ExpressiveSheetShape
     ) {
         Column(
             modifier = Modifier
@@ -111,8 +112,8 @@ fun ModelPickerSheet(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Surface(
-                    modifier = Modifier.size(76.dp),
-                    shape = CircleShape,
+                    modifier = Modifier.size(58.dp),
+                    shape = MaterialTheme.shapes.large,
                     color = MaterialTheme.colorScheme.primaryContainer
                         .copy(alpha = 0.8f),
                     tonalElevation = 2.dp
@@ -121,7 +122,7 @@ fun ModelPickerSheet(
                         ProviderIcon(
                             provider = settingsManager.selectedProvider,
                             contentDescription = null,
-                            modifier = Modifier.size(38.dp)
+                            modifier = Modifier.size(32.dp)
                         )
                     }
                 }
@@ -130,8 +131,7 @@ fun ModelPickerSheet(
 
                 Text(
                     stringResource(R.string.menu_change_model),
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
+                    style = MaterialTheme.typography.headlineSmallEmphasized,
                     textAlign = TextAlign.Center
                 )
 
@@ -337,13 +337,12 @@ fun ModelPickerSheet(
 
                         Surface(
                             onClick = { onSelect(model.id) },
-                            shape = MaterialTheme.shapes.small,
+                            shape = MaterialTheme.shapes.medium,
                             color =
                                 if (selected) {
                                     MaterialTheme.colorScheme.primaryContainer
-                                        .copy(alpha = 0.65f)
                                 } else {
-                                    MaterialTheme.colorScheme.surfaceContainerHigh
+                                    MaterialTheme.colorScheme.surfaceContainer
                                 },
                             border =
                                 if (selected) {
@@ -378,9 +377,8 @@ fun ModelPickerSheet(
                                     ) {
                                         Text(
                                             model.displayName,
-                                            color = MaterialTheme.colorScheme.onSurface,
-                                            fontWeight = FontWeight.SemiBold,
-                                            style = MaterialTheme.typography.bodyLarge,
+                                            color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
+                                            style = MaterialTheme.typography.titleMediumEmphasized,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis,
                                             modifier = Modifier.weight(1f, fill = false)

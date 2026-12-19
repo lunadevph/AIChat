@@ -15,7 +15,7 @@ fun bubbleVisuals(style: String, user: Boolean, error: Boolean = false): BubbleV
     val colors = MaterialTheme.colorScheme
     val shape = if (style == "classic") RoundedCornerShape(18.dp, 18.dp,
         if (user) 4.dp else 18.dp, if (user) 18.dp else 4.dp)
-        else RoundedCornerShape(if (user) 24.dp else 6.dp, if (user) 6.dp else 24.dp, 24.dp, 24.dp)
+        else RoundedCornerShape(28.dp, 28.dp, if (user) 8.dp else 28.dp, if (user) 28.dp else 8.dp)
     if (error) return BubbleVisuals(colors.errorContainer, colors.onErrorContainer, BorderStroke(1.dp, colors.error), shape)
     return when (style) {
         "outlined" -> BubbleVisuals(colors.surface, colors.onSurface,
@@ -26,6 +26,6 @@ fun bubbleVisuals(style: String, user: Boolean, error: Boolean = false): BubbleV
             if (user) colors.onPrimaryContainer else colors.onSurface, null, shape)
         else -> BubbleVisuals(if (user) colors.primaryContainer else colors.surfaceContainerHigh,
             if (user) colors.onPrimaryContainer else colors.onSurface,
-            BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.5f)), shape)
+            null, shape)
     }
 }

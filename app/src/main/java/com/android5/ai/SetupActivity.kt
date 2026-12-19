@@ -415,7 +415,7 @@ fun SetupScreen(
         Spacer(modifier = Modifier.height(12.dp))
 
         Text(
-            "Already have a backup?",
+            stringResource(R.string.setup_existing_backup),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
@@ -429,7 +429,7 @@ fun SetupScreen(
         ) {
             Icon(Icons.Rounded.Restore, null, Modifier.size(18.dp))
             Spacer(Modifier.width(8.dp))
-            Text("Restore from backup", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.backup_restore_button), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
         }
 
         Spacer(modifier = Modifier.height(28.dp))
@@ -456,7 +456,7 @@ private fun SetupSteps(current: Int, modifier: Modifier = Modifier) {
             val done = step < current
 
             Surface(
-                shape = RoundedCornerShape(50),
+                shape = if (active) MaterialTheme.shapes.large else MaterialTheme.shapes.small,
                 color = when {
                     active -> MaterialTheme.colorScheme.primaryContainer
                     done -> MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.6f)
@@ -495,7 +495,8 @@ private fun SetupSteps(current: Int, modifier: Modifier = Modifier) {
                             done -> MaterialTheme.colorScheme.onSecondaryContainer
                             else -> MaterialTheme.colorScheme.onSurfaceVariant
                         },
-                        maxLines = 1,
+                        maxLines = 2,
+                        textAlign = TextAlign.Center,
                         overflow = TextOverflow.Ellipsis
                     )
                 }

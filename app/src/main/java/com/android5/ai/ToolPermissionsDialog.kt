@@ -24,7 +24,8 @@ internal fun ToolPermissionsDialog(disabled: Set<String>, onChange: (Set<String>
                 items(ToolPolicy.choices, key = { it }) { name ->
                     val checked = ToolPolicy.isAllowed(name, true, disabled)
                     Surface(onClick = { onChange(ToolPolicy.setEnabled(disabled, name, !checked)) },
-                        color = MaterialTheme.colorScheme.surfaceContainerLow) {
+                        color = if (checked) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
+                        shape = MaterialTheme.shapes.small) {
                         Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 10.dp),
                             verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                             Text(stringResource(toolTitleRes(name)), modifier = Modifier.weight(1f),

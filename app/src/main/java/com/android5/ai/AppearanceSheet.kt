@@ -31,13 +31,14 @@ fun AppearanceSheet(settingsManager: SettingsManager, onDismiss: () -> Unit) {
         Triple("ocean", R.string.theme_ocean, Color(0xFF71CBF4)),
         Triple("forest", R.string.theme_forest, Color(0xFF8EC79B)),
         Triple("sunset", R.string.theme_sunset, Color(0xFFE59A8E)))
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    ModalBottomSheet(onDismissRequest = onDismiss,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow, shape = com.android5.ai.ui.theme.ExpressiveSheetShape) {
         BoxWithConstraints(Modifier.fillMaxWidth()) {
             val columns = if (maxWidth >= 400.dp && androidx.compose.ui.platform.LocalDensity.current.fontScale <= 1.3f) 2 else 1
             LazyColumn(Modifier.fillMaxWidth().heightIn(max = 760.dp),
                 contentPadding = PaddingValues(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 item {
-                    Text(stringResource(R.string.settings_appearance_title), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.settings_appearance_title), style = MaterialTheme.typography.headlineMediumEmphasized)
                     Text(stringResource(R.string.appearance_intro), style = MaterialTheme.typography.bodyMedium)
                 }
                 item {
@@ -57,7 +58,7 @@ fun AppearanceSheet(settingsManager: SettingsManager, onDismiss: () -> Unit) {
                     }
                 }
                 item {
-                    Text(stringResource(R.string.bubble_style_title), style = MaterialTheme.typography.titleMedium)
+                    Text(stringResource(R.string.bubble_style_title), style = MaterialTheme.typography.titleMediumEmphasized)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         listOf("outlined" to R.string.bubble_outlined, "filled" to R.string.bubble_filled,
                             "tonal" to R.string.bubble_tonal, "classic" to R.string.bubble_classic).forEach { (key, label) ->
@@ -65,7 +66,7 @@ fun AppearanceSheet(settingsManager: SettingsManager, onDismiss: () -> Unit) {
                         }
                     }
                 }
-                item { Text(stringResource(R.string.appearance_colors), style = MaterialTheme.typography.titleMedium) }
+                item { Text(stringResource(R.string.appearance_colors), style = MaterialTheme.typography.titleMediumEmphasized) }
                 options.chunked(columns).forEach { row ->
                     item {
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {

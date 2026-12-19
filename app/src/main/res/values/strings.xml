@@ -493,4 +493,7 @@
     <string name="mcp_list">List MCP tools</string>
     <string name="mcp_call">Run MCP tool</string>
     <string name="desc_reply_image">Image from assistant</string>
+    <string name="diagnostics_title">Diagnostics</string>
+    <string name="diagnostics_subtitle">Build status, release notes, backup and debug info</string>
+    <string name="setup_existing_backup">Already have a backup?</string>
 </resources>

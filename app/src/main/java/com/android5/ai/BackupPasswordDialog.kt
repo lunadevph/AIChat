@@ -18,7 +18,7 @@ fun BackupPasswordDialog(exporting: Boolean, onDismiss: () -> Unit, onConfirm: (
     var confirmation by remember { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.backup_password_title)) },
+        title = { Text(stringResource(R.string.backup_password_title), style = MaterialTheme.typography.headlineSmallEmphasized) },
         text = {
             Column(
                 modifier = Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState()),

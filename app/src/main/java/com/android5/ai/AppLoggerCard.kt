@@ -43,9 +43,9 @@ internal fun AppLoggerCard() {
             }
         }
     }
-    Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+    Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerLow) {
         Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(stringResource(R.string.app_logger_title), style = MaterialTheme.typography.titleLarge)
+            Text(stringResource(R.string.app_logger_title), style = MaterialTheme.typography.titleLargeEmphasized)
             Text(stringResource(R.string.app_logger_description), style = MaterialTheme.typography.bodySmall)
             stats?.let { current ->
                 Text(stringResource(when {

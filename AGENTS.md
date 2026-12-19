@@ -46,8 +46,12 @@ Kotlin + Jetpack Compose (Material 3). See `README.md` for features and layout.
 ./gradlew printVersion           # current version name/code
 ```
 
-- There is no unit/instrumentation test suite; validate changes by compiling
-  (`assembleDebug`) and, for UI work, reasoning through the Compose state.
+- Run JVM tests with `./gradlew :app:testDebugUnitTest -PnoBump`.
+- Run instrumentation on a disposable emulator using
+  `./gradlew :app:connectedDebugAndroidTest -PnoBump`. Never use a personal app
+  installation for backup/settings tests.
+- The debug workflow runs both suites and uploads their reports. For UI changes,
+  also preview the relevant screen on a narrow display and at increased font scale.
 - Network calls to provider APIs should be exercised deliberately — the live APIs
   reject requests differently per provider (invalid keys, rate limits and
   account-level restrictions each surface as a different error).

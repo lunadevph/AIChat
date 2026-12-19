@@ -121,7 +121,6 @@ fun CrashScreen(
     onCopy: () -> Unit,
     onRestart: () -> Unit
 ) {
-    val primary = MaterialTheme.colorScheme.primary
     val error = MaterialTheme.colorScheme.error
 
     Scaffold { innerPadding ->
@@ -129,80 +128,44 @@ fun CrashScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .background(MaterialTheme.colorScheme.surface)
-                .padding(24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
+                .verticalScroll(rememberScrollState())
+                .padding(20.dp)
+                .wrapContentWidth(Alignment.CenterHorizontally)
+                .widthIn(max = 680.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            Spacer(Modifier.weight(0.35f))
+            ExpressivePageHeader(
+                stringResource(R.string.crash_title),
+                message?.takeIf { it.isNotBlank() } ?: stringResource(R.string.crash_default_message),
+                Icons.Rounded.BugReport,
+                isError = true
+            )
+
+            Button(
+                onClick = onRestart,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+                shapes = ExpressiveButtonShapes
+            ) {
+                Icon(Icons.Rounded.Refresh, null, Modifier.size(20.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(R.string.crash_restart), style = MaterialTheme.typography.titleMediumEmphasized)
+            }
+            FilledTonalButton(
+                onClick = onCopy,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                shapes = ExpressiveButtonShapes
+            ) {
+                Icon(Icons.Rounded.ContentCopy, null, Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(R.string.crash_copy))
+            }
 
             Surface(
                 shape = MaterialTheme.shapes.large,
-                color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.7f),
-                modifier = Modifier.size(88.dp)
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        Icons.Rounded.BugReport,
-                        contentDescription = stringResource(R.string.crash_title),
-                        modifier = Modifier.size(44.dp),
-                        tint = MaterialTheme.colorScheme.onErrorContainer
-                    )
-                }
-            }
-
-            Spacer(Modifier.height(20.dp))
-
-            Text(
-                text = stringResource(R.string.crash_title),
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-
-            Spacer(Modifier.height(6.dp))
-
-            Text(
-                text = message?.takeIf { it.isNotBlank() } ?: stringResource(R.string.crash_default_message),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 16.dp)
-            )
-
-            Spacer(Modifier.height(20.dp))
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Button(
-                    onClick = onRestart,
-                    modifier = Modifier.weight(1f),
-                    shapes = ExpressiveButtonShapes
-                ) {
-                    Icon(Icons.Rounded.Refresh, contentDescription = null, Modifier.size(18.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text(stringResource(R.string.crash_restart), fontWeight = FontWeight.Bold)
-                }
-                FilledTonalButton(
-                    onClick = onCopy,
-                    modifier = Modifier.weight(1f),
-                    shapes = ExpressiveButtonShapes
-                ) {
-                    Icon(Icons.Rounded.ContentCopy, contentDescription = null, Modifier.size(18.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text(stringResource(R.string.crash_copy), fontWeight = FontWeight.Bold)
-                }
-            }
-
-            Spacer(Modifier.height(24.dp))
-
-            Surface(
-                shape = MaterialTheme.shapes.medium,
                 color = MaterialTheme.colorScheme.surfaceContainerLow,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .weight(1f)
+                    .heightIn(min = 180.dp, max = 360.dp)
             ) {
                 Column(
                     modifier = Modifier
@@ -238,7 +201,7 @@ fun CrashScreen(
                 }
             }
 
-            Spacer(Modifier.weight(0.2f))
+            Spacer(Modifier.height(12.dp))
         }
     }
 }

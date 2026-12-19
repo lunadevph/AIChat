@@ -73,7 +73,7 @@ internal object McpClient {
         }
     }
 
-    fun execute(endpoints: List<String>, call: StreamToolCall): AiTools.Run {
+    fun execute(endpoints: List<String>, call: StreamToolCall, httpClient: OkHttpClient = client): AiTools.Run {
         val name = requireNotNull(call.function?.name)
         require(name in names)
         val args = JsonParser.parseString(call.function?.arguments?.ifBlank { "{}" } ?: "{}").asJsonObject
@@ -95,7 +95,7 @@ internal object McpClient {
             }
             val req = request().apply { if (method != "initialize") header("MCP-Protocol-Version", version) }
                 .post(payload.toString().toRequestBody("application/json".toMediaType())).build()
-            return client.newCall(req).execute().use { response ->
+            return httpClient.newCall(req).execute().use { response ->
                 require(response.isSuccessful) { "MCP HTTP ${response.code}" }
                 if (method == "initialize") session = response.header("Mcp-Session-Id")
                 if (id == null) return@use JsonObject()
@@ -131,7 +131,7 @@ internal object McpClient {
             return AiTools.Run(name, answer["isError"]?.asBoolean != true, args["name"]?.asString.orEmpty(), answer.toString())
         } finally {
             if (session != null) runCatching {
-                client.newCall(request().header("MCP-Protocol-Version", version).delete().build()).execute().close()
+                httpClient.newCall(request().header("MCP-Protocol-Version", version).delete().build()).execute().close()
             }
         }
     }

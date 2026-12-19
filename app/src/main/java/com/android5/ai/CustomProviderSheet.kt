@@ -81,7 +81,8 @@ fun CustomProviderSheet(
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        shape = com.android5.ai.ui.theme.ExpressiveSheetShape
     ) {
         Column(
             modifier = Modifier
@@ -102,8 +103,7 @@ fun CustomProviderSheet(
                 Spacer(Modifier.width(10.dp))
                 Text(
                     stringResource(R.string.custom_provider_title),
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold,
+                    style = MaterialTheme.typography.headlineMediumEmphasized,
                     modifier = Modifier.weight(1f)
                 )
                 IconButton(onClick = onDismiss, shapes = ExpressiveIconButtonShapes) {

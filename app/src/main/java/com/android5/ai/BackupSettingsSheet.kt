@@ -64,7 +64,8 @@ fun BackupSettingsSheet(settings: SettingsManager, onDismiss: () -> Unit) {
             } finally { password.fill('\u0000'); busy = false }
         }
     }
-    ModalBottomSheet(sheetState = backupSheetState, onDismissRequest = { if (!busy) onDismiss() }) {
+    ModalBottomSheet(sheetState = backupSheetState, onDismissRequest = { if (!busy) onDismiss() },
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow, shape = com.android5.ai.ui.theme.ExpressiveSheetShape) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
             ExpressivePageHeader(stringResource(R.string.settings_backup_title), stringResource(R.string.backup_settings_intro), Icons.Rounded.Restore)
@@ -75,10 +76,11 @@ fun BackupSettingsSheet(settings: SettingsManager, onDismiss: () -> Unit) {
             SettingsSwitchRow(stringResource(R.string.backup_include_keys), stringResource(R.string.backup_include_keys_sub),
                 Icons.Rounded.Key, includeKeys, { if (!busy) { includeKeys = it; settings.backupIncludeKeys = it } }, enabled = !busy)
             Button(shapes = com.android5.ai.ui.theme.ExpressiveButtonShapes, onClick = { export.launch("AIChat-${BuildConfig.BUILD_NUMBER}.ai") }, enabled = !busy,
-                modifier = Modifier.fillMaxWidth()) {
+                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
                 Icon(Icons.Rounded.Upload, null); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.backup_export_button))
             }
-            OutlinedButton(onClick = { restore.launch(arrayOf("*/*")) }, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
+            FilledTonalButton(onClick = { restore.launch(arrayOf("*/*")) }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                shapes = com.android5.ai.ui.theme.ExpressiveButtonShapes) {
                 Icon(Icons.Rounded.Restore, null); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.backup_restore_button))
             }
             if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())

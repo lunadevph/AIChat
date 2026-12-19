@@ -40,12 +40,13 @@ fun ApiKeyManagerSheet(settingsManager: SettingsManager, onDismiss: () -> Unit) 
     val saved = remember(revision) { providers.associate { it.name to settingsManager.hasStoredApiKey(it.name) } }
     val visible = providers.filter { (!savedOnly || saved[it.name] == true) && (query.isBlank() || it.name.contains(query.trim(), true)) }
     val active = remember(revision, authRevision) { settingsManager.selectedProvider }
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
+    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        shape = com.android5.ai.ui.theme.ExpressiveSheetShape) {
         LazyColumn(Modifier.fillMaxWidth().heightIn(max = 800.dp).imePadding(),
             contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             item {
-                Text(stringResource(R.string.connections_title), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-                Text(stringResource(R.string.connections_body), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                ExpressivePageHeader(stringResource(R.string.connections_title), stringResource(R.string.connections_body), Icons.Rounded.Key)
+                Spacer(Modifier.height(12.dp))
                 Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.primaryContainer) {
                     Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Icon(Icons.Rounded.CheckCircle, null, Modifier.size(18.dp))
@@ -67,14 +68,15 @@ fun ApiKeyManagerSheet(settingsManager: SettingsManager, onDismiss: () -> Unit) 
             if (visible.isEmpty()) item { Text(stringResource(R.string.connections_no_matches), Modifier.padding(16.dp)) }
             items(visible, key = { it.name }) { provider ->
                 Surface(onClick = { editing = provider }, shape = MaterialTheme.shapes.large,
-                    color = if (provider.name == active) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh) {
+                    color = if (provider.name == active) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainer,
+                    contentColor = if (provider.name == active) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurface) {
                     Row(Modifier.fillMaxWidth().padding(18.dp), verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                         ProviderIcon(provider.name, Modifier.size(32.dp), null)
                         Column(Modifier.weight(1f)) {
                             Text(provider.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                             Text(stringResource(if (saved[provider.name] == true) R.string.connections_key_saved else R.string.connections_add_key),
-                                style = MaterialTheme.typography.bodySmall)
+                                style = MaterialTheme.typography.bodyMedium)
                         }
                         Icon(if (provider.name == active) Icons.Rounded.CheckCircle else if (saved[provider.name] == true) Icons.Rounded.Key else Icons.Rounded.Add,
                             null, tint = MaterialTheme.colorScheme.primary)

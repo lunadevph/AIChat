@@ -79,7 +79,7 @@
         <activity
             android:name=".DebugActivity"
             android:exported="false"
-            android:label="Diagnostics"
+            android:label="@string/diagnostics_title"
             android:theme="@style/Theme.AIChat" />
 
         <activity

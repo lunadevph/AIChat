@@ -1,6 +1,7 @@
 package com.android5.ai.ui.theme
 
 import android.app.Activity
+import android.content.ContextWrapper
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.CircleShape
@@ -15,15 +16,17 @@ import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 
 private val ExpressiveShapes = Shapes(
-    extraSmall = RoundedCornerShape(12.dp),
-    small = RoundedCornerShape(16.dp),
-    medium = RoundedCornerShape(20.dp),
+    extraSmall = RoundedCornerShape(8.dp),
+    small = RoundedCornerShape(12.dp),
+    medium = RoundedCornerShape(18.dp),
     large = RoundedCornerShape(28.dp),
     extraLarge = RoundedCornerShape(36.dp),
     largeIncreased = RoundedCornerShape(48.dp),
     extraLargeIncreased = RoundedCornerShape(56.dp),
     extraExtraLarge = RoundedCornerShape(64.dp)
 )
+
+val ExpressiveSheetShape = RoundedCornerShape(topStart = 36.dp, topEnd = 36.dp)
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 val ExpressiveButtonShapes = ButtonShapes(
@@ -112,6 +115,8 @@ fun AIChatTheme(
             onTertiary = ExpressiveOnTertiary,
             tertiaryContainer = ExpressiveTertiaryContainer,
             onTertiaryContainer = ExpressiveOnTertiaryContainer,
+            background = Color(0xFF111318),
+            onBackground = Color(0xFFE2E2E9),
             surface = Color(0xFF111318),
             onSurface = Color(0xFFE2E2E9),
             surfaceVariant = Color(0xFF1C1E26),
@@ -128,7 +133,7 @@ fun AIChatTheme(
     val view = LocalView.current
     if (!view.isInEditMode) {
         SideEffect {
-            val window = (view.context as Activity).window
+            val window = view.context.findActivity()?.window ?: return@SideEffect
             // The status and navigation bar icons were only set for the status
             // bar, so on a light theme the navigation bar showed white glyphs on
             // a white bar. Both follow the theme now.
@@ -166,3 +171,10 @@ private fun accentDark(accent: Color, background: Color, container: Color): Colo
     surfaceContainerHighest = androidx.compose.ui.graphics.lerp(background, accent, 0.16f),
     surfaceVariant = container, outline = Color(0xFF92939B), outlineVariant = androidx.compose.ui.graphics.lerp(background, accent, 0.25f)
 )
+
+/** Views can be hosted by a themed ContextWrapper (for example, in Compose tests). */
+private tailrec fun android.content.Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> if (baseContext === this) null else baseContext.findActivity()
+    else -> null
+}

@@ -34,11 +34,11 @@ internal fun ChatGptConnectionCard(onConnected: (() -> Unit)? = null) {
     val checkingConnection by auth.checkingConnection.collectAsState()
     val profiles = remember(revision) { auth.profiles }
     LaunchedEffect(revision) { if (auth.usable && SettingsManager(context).selectedProvider == ChatGptOAuth.PROVIDER) onConnected?.invoke() }
-    Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+    Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
         Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 ProviderIcon("OpenAI", Modifier.size(30.dp), null)
-                Text(stringResource(R.string.chatgpt_connection_title), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.chatgpt_connection_title), style = MaterialTheme.typography.titleLargeEmphasized)
             }
             Text(stringResource(R.string.chatgpt_connection_body), style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -65,7 +65,7 @@ internal fun ChatGptConnectionCard(onConnected: (() -> Unit)? = null) {
                     }
                 }
             }
-            Button(shapes = ExpressiveButtonShapes, enabled = !busy, onClick = { auth.signIn(returnTo = returnTarget) }, modifier = Modifier.fillMaxWidth()) {
+            Button(shapes = ExpressiveButtonShapes, enabled = !busy, onClick = { auth.signIn(returnTo = returnTarget) }, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
                 Icon(androidx.compose.ui.res.painterResource(R.drawable.ic_provider_openai), null, Modifier.size(20.dp))
                 Spacer(Modifier.width(10.dp))
                 Text(stringResource(if (profiles.isEmpty()) R.string.chatgpt_continue else R.string.chatgpt_add_account))
