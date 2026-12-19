@@ -128,6 +128,13 @@ class ToolFilesActivity : ComponentActivity() {
     }
 }
 
+/** A directory result is published atomically; loading and entries cannot disagree. */
+private sealed interface DirectoryListing {
+    data object Loading : DirectoryListing
+    data class Ready(val entries: List<ManagedFiles.Entry>) : DirectoryListing
+    data object Failed : DirectoryListing
+}
+
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun ToolFilesScreen(initialFile: String?, onBack: () -> Unit) {
@@ -135,34 +142,31 @@ private fun ToolFilesScreen(initialFile: String?, onBack: () -> Unit) {
     val resources = androidx.compose.ui.platform.LocalResources.current
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
-    var entries by remember { mutableStateOf<List<ManagedFiles.Entry>>(emptyList()) }
-    var loading by remember { mutableStateOf(true) }
     var busy by remember { mutableStateOf(false) }
-    var loadFailed by remember { mutableStateOf(false) }
     var folder by rememberSaveable { mutableStateOf(ManagedFiles.WORKSPACE) }
+    var refreshRequest by remember { mutableStateOf(0) }
+    // Each folder/reload has its own state. Older asynchronous requests cannot
+    // overwrite the active folder even if a device storage operation finishes late.
+    var listing by remember(folder, refreshRequest) { mutableStateOf<DirectoryListing>(DirectoryListing.Loading) }
+    val entries = (listing as? DirectoryListing.Ready)?.entries.orEmpty()
+    val loading = listing is DirectoryListing.Loading
+    val loadFailed = listing is DirectoryListing.Failed
     var editing by remember { mutableStateOf<ManagedFiles.Entry?>(null) }
     var creating by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf<String?>(null) }
     var name by remember { mutableStateOf("") }
     fun manager() = ManagedFiles(ToolFiles.root(context), DeviceStorage.roots(context).firstOrNull())
-    fun navigate(path: String) { entries = emptyList(); loading = true; folder = path }
+    fun refresh() { refreshRequest++ }
+    fun navigate(path: String) {
+        if (busy) return
+        if (path == folder) refresh() else folder = path
+    }
     fun back() = ManagedFiles.parent(folder)?.let { navigate(it) } ?: onBack()
     BackHandler(enabled = folder != ManagedFiles.WORKSPACE && !busy) {
         ManagedFiles.parent(folder)?.let { navigate(it) } ?: navigate(ManagedFiles.WORKSPACE)
     }
     var previewing by remember { mutableStateOf(initialFile?.takeIf { it.isNotBlank() }?.let { if (it.startsWith("/")) it else "/workspace/$it" }) }
     var confirmClear by remember { mutableStateOf(false) }
-
-    suspend fun refresh() {
-        loading = true
-        try {
-            val path = folder
-            entries = withContext(Dispatchers.IO) { manager().list(path) }
-            loadFailed = false
-        } catch (e: CancellationException) { throw e }
-        catch (_: Exception) { loadFailed = true }
-        finally { loading = false }
-    }
 
     fun mutate(operation: () -> Boolean) {
         if (busy) return
@@ -175,7 +179,19 @@ private fun ToolFilesScreen(initialFile: String?, onBack: () -> Unit) {
             } finally { busy = false }
         }
     }
-    LaunchedEffect(folder) { refresh() }
+    LaunchedEffect(folder, refreshRequest) {
+        val path = folder
+        val result = try {
+            // Workspace listing does not require checking shared storage permission.
+            val files = withContext(Dispatchers.IO) {
+                val browser = if (ManagedFiles.isWorkspace(path)) ManagedFiles(ToolFiles.root(context), null) else manager()
+                browser.list(path)
+            }
+            DirectoryListing.Ready(files)
+        } catch (e: CancellationException) { throw e }
+        catch (_: Exception) { DirectoryListing.Failed }
+        listing = result
+    }
 
     Scaffold(
         containerColor = if (LocalMiuixEnabled.current) MiuixTheme.colorScheme.background else MaterialTheme.colorScheme.background,
@@ -219,7 +235,7 @@ private fun ToolFilesScreen(initialFile: String?, onBack: () -> Unit) {
                 },
                 actions = {
                     IconButton(enabled = !busy, shapes = ExpressiveIconButtonShapes,
-                        onClick = { scope.launch { refresh() } }) {
+                        onClick = { refresh() }) {
                         Icon(Icons.Rounded.Refresh, stringResource(R.string.file_refresh))
                     }
                     IconButton(enabled = !busy && !loading && !loadFailed, shapes = ExpressiveIconButtonShapes,
@@ -275,7 +291,7 @@ private fun ToolFilesScreen(initialFile: String?, onBack: () -> Unit) {
                             R.string.file_storage_permission else R.string.workspace_operation_failed),
                             textAlign = TextAlign.Center)
                         Spacer(Modifier.height(14.dp))
-                        ThemeTonalButton(onClick = { scope.launch { refresh() } }) { Text(stringResource(R.string.btn_retry)) }
+                        ThemeTonalButton(onClick = { refresh() }) { Text(stringResource(R.string.btn_retry)) }
                         if (!ManagedFiles.isWorkspace(folder) && !DeviceStorage.granted(context)) {
                             ThemeTonalButton(onClick = {
                                 runCatching { context.startActivity(DeviceStorage.settingsIntent(context)) }

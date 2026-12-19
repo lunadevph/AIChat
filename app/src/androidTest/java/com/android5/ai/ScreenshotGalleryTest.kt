@@ -11,6 +11,8 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -60,6 +62,34 @@ class ScreenshotGalleryTest {
             input.hideSoftInputFromWindow(activity.window.decorView.windowToken, 0)
         }
         compose.waitForIdle()
+    }
+
+    // Use an actual software keyboard, not synthetic padding. Check that its
+    // dismissal returns the composer to the exact pre-keyboard bottom position.
+    private fun verifyKeyboardDismissal(scenario: ActivityScenario<MainActivity>) {
+        fun imeVisible(): Boolean {
+            var visible = false
+            scenario.onActivity { activity ->
+                visible = ViewCompat.getRootWindowInsets(activity.window.decorView)
+                    ?.isVisible(WindowInsetsCompat.Type.ime()) == true
+            }
+            return visible
+        }
+        fun composerBottom() = compose.onNodeWithTag("chat-composer-surface", useUnmergedTree = true)
+            .fetchSemanticsNode().boundsInRoot.bottom
+        val initial = composerBottom()
+        compose.onNodeWithTag("chat-composer").performClick()
+        scenario.onActivity { activity ->
+            ViewCompat.getWindowInsetsController(activity.window.decorView)
+                ?.show(WindowInsetsCompat.Type.ime())
+        }
+        compose.waitUntil(timeoutMillis = 10_000) { imeVisible() && composerBottom() < initial - 24f }
+        capture("03a-chat-keyboard")
+        hideKeyboard(scenario)
+        compose.waitUntil(timeoutMillis = 10_000) {
+            !imeVisible() && kotlin.math.abs(composerBottom() - initial) <= 4f
+        }
+        capture("03b-chat-keyboard-dismissed")
     }
 
     @Test fun captureGallery() {
@@ -130,6 +160,7 @@ class ScreenshotGalleryTest {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             compose.onNodeWithTag("chat-composer").assertIsDisplayed()
             capture("03-chat-light")
+            verifyKeyboardDismissal(scenario)
             action(R.string.desc_open_menu).performClick()
             text(R.string.label_conversations).assertIsDisplayed()
             hideKeyboard(scenario)

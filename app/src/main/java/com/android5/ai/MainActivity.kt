@@ -62,6 +62,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -165,7 +166,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun ChatScreen(
     viewModel: ChatViewModel,
@@ -775,11 +776,21 @@ fun ChatScreen(
                 }
             },
             bottomBar = {
+                // On some Android builds the animated IME inset can remain nonzero
+                // after the keyboard has disappeared. Only reserve its space when
+                // it is visible AND its animation is targeting an open keyboard.
+                // Union with navigation bars so their space is never added twice.
+                val ime = if (WindowInsets.isImeVisible &&
+                    WindowInsets.imeAnimationTarget.getBottom(LocalDensity.current) > 0) {
+                    WindowInsets.ime
+                } else {
+                    WindowInsets(0, 0, 0, 0)
+                }
+                val bottomInsets = WindowInsets.navigationBars.union(ime)
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .imePadding()
-                        .navigationBarsPadding()
+                        .windowInsetsPadding(bottomInsets)
                         .padding(
                             horizontal = 12.dp,
                             vertical = 6.dp
@@ -787,7 +798,7 @@ fun ChatScreen(
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Surface(
-                        modifier = Modifier.widthIn(max = 760.dp).fillMaxWidth(),
+                        modifier = Modifier.widthIn(max = 760.dp).fillMaxWidth().testTag("chat-composer-surface"),
                         shape = if (LocalMiuixEnabled.current) G2RoundedCornerShape(20.dp) else MaterialTheme.shapes.extraLarge,
                         color = if (LocalMiuixEnabled.current) MiuixTheme.colorScheme.surface else MaterialTheme.colorScheme.surfaceContainerHigh,
                         border = if (LocalMiuixEnabled.current) null else BorderStroke(
@@ -1088,6 +1099,7 @@ fun ChatScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(innerPadding)
+                    .consumeWindowInsets(innerPadding)
             ) {
                 if (viewModel.messages.isEmpty()) {
                     Column(
