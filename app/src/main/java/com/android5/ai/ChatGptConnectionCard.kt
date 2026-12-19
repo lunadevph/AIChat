@@ -33,9 +33,9 @@ internal fun ChatGptConnectionCard(onConnected: (() -> Unit)? = null) {
     val error by auth.error.collectAsState()
     val networkProblem by auth.networkProblem.collectAsState()
     val secureDns by auth.secureDns.collectAsState()
-    val checkingConnection by auth.checkingConnection.collectAsState()
+    val stage by auth.stage.collectAsState()
     val profiles = remember(revision) { auth.profiles }
-    LaunchedEffect(revision) { if (auth.usable && SettingsManager(context).selectedProvider == ChatGptOAuth.PROVIDER) onConnected?.invoke() }
+    LaunchedEffect(revision, busy) { if (!busy && auth.usable && SettingsManager(context).selectedProvider == ChatGptOAuth.PROVIDER) onConnected?.invoke() }
     Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
         Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -56,10 +56,10 @@ internal fun ChatGptConnectionCard(onConnected: (() -> Unit)? = null) {
                 }), style = MaterialTheme.typography.bodySmall)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     OutlinedButton(enabled = !busy, onClick = {
-                        if (!profile.connected || !profile.planEnabled) auth.signIn(profile.clientId, requestPlanConsent = profile.connected && !profile.planEnabled, returnTo = returnTarget)
+                        if (!profile.connected || !profile.planEnabled) auth.signIn(profile.clientId, requestPlanConsent = profile.connected && !profile.planEnabled, returnTo = returnTarget, browserHost = context)
                         else auth.select(profile.clientId)
                     }) { Text(stringResource(if (profile.connected && profile.planEnabled) R.string.chatgpt_use_account else R.string.chatgpt_continue)) }
-                    if (profile.connected) TextButton(enabled = !busy, onClick = { auth.signIn(profile.clientId, returnTo = returnTarget) }) {
+                    if (profile.connected) TextButton(enabled = !busy, onClick = { auth.signIn(profile.clientId, returnTo = returnTarget, browserHost = context) }) {
                         Text(stringResource(R.string.chatgpt_reconnect))
                     }
                     if (profile.connected) TextButton(enabled = !busy, onClick = { auth.signOut(profile.clientId) }) {
@@ -67,14 +67,20 @@ internal fun ChatGptConnectionCard(onConnected: (() -> Unit)? = null) {
                     }
                 }
             }
-            ThemeActionButton(shapes = ExpressiveButtonShapes, enabled = !busy, onClick = { auth.signIn(returnTo = returnTarget) }, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
+            ThemeActionButton(shapes = ExpressiveButtonShapes, enabled = !busy, onClick = { auth.signIn(returnTo = returnTarget, browserHost = context) }, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
                 Icon(androidx.compose.ui.res.painterResource(R.drawable.ic_provider_openai), null, Modifier.size(20.dp))
                 Spacer(Modifier.width(10.dp))
                 Text(stringResource(if (profiles.isEmpty()) R.string.chatgpt_continue else R.string.chatgpt_add_account))
             }
             if (busy) {
                 LinearProgressIndicator(Modifier.fillMaxWidth())
-                Text(stringResource(if (checkingConnection) R.string.chatgpt_checking_network else R.string.chatgpt_waiting), style = MaterialTheme.typography.bodySmall)
+                Text(stringResource(when (stage) {
+                    ChatGptAuth.Stage.CHECKING_NETWORK -> R.string.chatgpt_checking_network
+                    ChatGptAuth.Stage.VERIFYING -> R.string.chatgpt_verifying
+                    ChatGptAuth.Stage.LOADING_MODELS -> R.string.chatgpt_loading_models
+                    ChatGptAuth.Stage.SIGNING_OUT -> R.string.chatgpt_signing_out
+                    else -> R.string.chatgpt_waiting
+                }), style = MaterialTheme.typography.bodySmall)
                 TextButton(onClick = { auth.cancelSignIn() }) { Text(stringResource(android.R.string.cancel)) }
             }
             error?.let { Text(stringResource(R.string.chatgpt_signin_detail, it), color = MaterialTheme.colorScheme.error,

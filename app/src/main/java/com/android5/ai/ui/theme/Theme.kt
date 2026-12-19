@@ -36,6 +36,18 @@ private val ExpressiveShapes = Shapes(
     extraExtraLarge = RoundedCornerShape(64.dp)
 )
 
+// Version 1.1.8 chat geometry; other screens keep the expressive shapes.
+private val LegacyChatShapes = Shapes(
+    extraSmall = RoundedCornerShape(8.dp),
+    small = RoundedCornerShape(12.dp),
+    medium = RoundedCornerShape(18.dp),
+    large = RoundedCornerShape(28.dp),
+    extraLarge = RoundedCornerShape(36.dp),
+    largeIncreased = RoundedCornerShape(48.dp),
+    extraLargeIncreased = RoundedCornerShape(56.dp),
+    extraExtraLarge = RoundedCornerShape(64.dp)
+)
+
 // Actual continuous corners from Miuix, not an approximation.
 private val MiuixShapes = Shapes(
     extraSmall = G2RoundedCornerShape(8.dp),
@@ -50,10 +62,12 @@ private val MiuixShapes = Shapes(
 
 internal val LocalMiuixEnabled = staticCompositionLocalOf { false }
 
+private val LocalLegacyChatShapes = staticCompositionLocalOf { false }
+private val legacyChatSheet = RoundedCornerShape(topStart = 36.dp, topEnd = 36.dp)
 private val materialSheet = RoundedCornerShape(topStart = 40.dp, topEnd = 40.dp)
 private val miuixSheet = G2RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
 val ExpressiveSheetShape: CornerBasedShape
-    @Composable get() = if (LocalMiuixEnabled.current) miuixSheet else materialSheet
+    @Composable get() = if (LocalMiuixEnabled.current) miuixSheet else if (LocalLegacyChatShapes.current) legacyChatSheet else materialSheet
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 private val materialButtons = ButtonShapes(
@@ -91,6 +105,7 @@ val ExpressiveIconButtonShapes: IconButtonShapes
 @Composable
 fun AIChatTheme(
     themeMode: String = "dynamic",
+    legacyChatShapes: Boolean = false,
     content: @Composable () -> Unit
 ) {
     val darkTheme = AppearanceOptions.isDark(themeMode, isSystemInDarkTheme())
@@ -190,7 +205,7 @@ fun AIChatTheme(
     MaterialExpressiveTheme(
         colorScheme = colorScheme,
         motionScheme = if (isMiuix) MotionScheme.standard() else MotionScheme.expressive(),
-        shapes = if (isMiuix) MiuixShapes else ExpressiveShapes,
+        shapes = if (isMiuix) MiuixShapes else if (legacyChatShapes) LegacyChatShapes else ExpressiveShapes,
         typography = if (isMiuix) MiuixTypography else Typography,
     ) {
         // Keep the same composition path across theme changes, including open
@@ -199,6 +214,7 @@ fun AIChatTheme(
         MiuixTheme(colors = miuixColors) {
             CompositionLocalProvider(
                 LocalMiuixEnabled provides isMiuix,
+                LocalLegacyChatShapes provides legacyChatShapes,
                 LocalIndication provides if (isMiuix) LocalIndication.current else materialIndication,
                 content = content
             )

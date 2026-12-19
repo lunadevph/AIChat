@@ -17,9 +17,10 @@ internal object ChatGptHttp {
     private val accountCalls = ConcurrentHashMap<Call, String>()
     fun cancelAccount(id: String) { accountCalls.forEach { (call, account) -> if (account == id) call.cancel() } }
 
-    suspend fun <T> use(request: Request, account: String? = null, guard: () -> Unit = {}, block: suspend (Response) -> T): T = withContext(Dispatchers.IO) {
+    suspend fun <T> use(request: Request, account: String? = null, guard: () -> Unit = {}, timeoutSeconds: Long? = null, block: suspend (Response) -> T): T = withContext(Dispatchers.IO) {
         coroutineScope {
             val call = client.newCall(request)
+            timeoutSeconds?.let { call.timeout().timeout(it, TimeUnit.SECONDS) }
             if (account != null) accountCalls[call] = account
             val cancellation = launch(start = CoroutineStart.UNDISPATCHED) {
                 try { awaitCancellation() } finally { call.cancel() }

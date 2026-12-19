@@ -44,21 +44,21 @@ internal fun CompactModelSelector(
     ) {
         val body = @Composable {
             Row(
-                Modifier.heightIn(min = 36.dp).padding(horizontal = 8.dp, vertical = 4.dp),
+                Modifier.heightIn(min = 32.dp).padding(horizontal = 6.dp, vertical = 3.dp),
                 horizontalArrangement = Arrangement.spacedBy(5.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                ProviderIcon(provider = provider, contentDescription = null, modifier = Modifier.size(20.dp))
+                ProviderIcon(provider = provider, contentDescription = null, modifier = Modifier.size(18.dp))
                 if (native) {
-                    MiuixText(modelName, modifier = Modifier.widthIn(max = 94.dp),
+                    MiuixText(modelName, modifier = Modifier.widthIn(max = 88.dp),
                         maxLines = 1, overflow = TextOverflow.Ellipsis,
                         style = MiuixTheme.textStyles.footnote1, fontWeight = FontWeight.Medium)
                 } else {
-                    Text(modelName, modifier = Modifier.widthIn(max = 94.dp),
+                    Text(modelName, modifier = Modifier.widthIn(max = 88.dp),
                         maxLines = 1, overflow = TextOverflow.Ellipsis,
                         style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Medium)
                 }
-                Icon(Icons.Rounded.KeyboardArrowDown, null, Modifier.size(16.dp),
+                Icon(Icons.Rounded.KeyboardArrowDown, null, Modifier.size(14.dp),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }

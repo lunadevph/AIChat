@@ -127,7 +127,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
 
         setContent {
-            AIChatTheme(themeMode = settingsManager.themeMode) {
+            AIChatTheme(themeMode = settingsManager.themeMode, legacyChatShapes = true) {
                 ChatScreen(
                     viewModel = viewModel,
                     settingsManager = settingsManager,
@@ -265,7 +265,7 @@ fun ChatScreen(
         drawerContent = {
             ModalDrawerSheet(
                 drawerShape = if (LocalMiuixEnabled.current) G2RoundedCornerShape(topEnd = 28.dp, bottomEnd = 28.dp)
-                    else RoundedCornerShape(topEnd = 40.dp, bottomEnd = 40.dp),
+                    else RoundedCornerShape(topEnd = 32.dp, bottomEnd = 32.dp),
                 drawerContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
                 drawerTonalElevation = 2.dp,
                 modifier = Modifier.widthIn(max = 320.dp)

@@ -66,9 +66,29 @@ class ExpressiveUiRegressionTest {
         for (mode in listOf("light", "miuix_light", "miuix_dark")) {
             compose.runOnIdle { theme.value = mode }
             compose.onNodeWithTag("model-selector").assertIsDisplayed().assertHeightIsEqualTo(48.dp).performClick()
-            compose.onNodeWithTag("model-selector-pill", useUnmergedTree = true).assertHeightIsEqualTo(36.dp)
+            compose.onNodeWithTag("model-selector-pill", useUnmergedTree = true).assertHeightIsEqualTo(32.dp)
         }
         compose.runOnIdle { assertEquals(3, clicks) }
+    }
+
+    @Test fun legacyChatCornersMatchVersion118WithoutChangingMiuix() {
+        val theme = mutableStateOf("light")
+        var matches = false
+        var native = false
+        compose.setContent {
+            AIChatTheme(theme.value, legacyChatShapes = true) {
+                matches = MaterialTheme.shapes.extraLarge == RoundedCornerShape(36.dp) &&
+                    MaterialTheme.shapes.small == RoundedCornerShape(12.dp) &&
+                    bubbleVisuals("tonal", true).shape == RoundedCornerShape(28.dp, 28.dp, 8.dp, 28.dp) &&
+                    bubbleVisuals("tonal", false).shape == RoundedCornerShape(28.dp, 28.dp, 28.dp, 8.dp)
+                native = MaterialTheme.shapes.extraLarge is G2RoundedCornerShape
+            }
+        }
+        compose.runOnIdle {
+            assertTrue(matches)
+            theme.value = "miuix_light"
+        }
+        compose.runOnIdle { assertTrue(native) }
     }
 
     @Test fun nativeMiuixControlsAreInteractiveAndThemeChangesKeepState() {

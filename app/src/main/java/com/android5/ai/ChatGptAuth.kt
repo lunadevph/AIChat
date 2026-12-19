@@ -1,6 +1,12 @@
 package com.android5.ai
 
+import android.app.Activity
+import android.content.ActivityNotFoundException
 import android.content.Context
+import android.content.ContextWrapper
+import androidx.browser.customtabs.CustomTabsIntent
+import java.lang.ref.WeakReference
+import java.io.InterruptedIOException
 import android.content.Intent
 import android.net.Uri
 import android.util.AtomicFile
@@ -49,11 +55,16 @@ internal class ChatGptAuth private constructor(private val context: Context) {
     }
     val browserReturn = ChatGptBrowserReturn()
     val networkProblem = MutableStateFlow(false)
-    val checkingConnection = MutableStateFlow(false)
+    enum class Stage { IDLE, CHECKING_NETWORK, WAITING_BROWSER, VERIFYING, LOADING_MODELS, SIGNING_OUT }
+    val stage = MutableStateFlow(Stage.IDLE)
     private fun describeError(e: Exception): String {
         val dns = e.chatGptDnsFailure()
         networkProblem.value = dns != null
         return if (dns != null) context.getString(R.string.chatgpt_dns_error, dns.host)
+            else if (e is InterruptedIOException && stage.value == Stage.LOADING_MODELS)
+                context.getString(R.string.chatgpt_models_timeout)
+            else if (e is InterruptedIOException)
+                context.getString(R.string.chatgpt_request_timeout)
             else e.message?.take(800) ?: context.getString(R.string.chatgpt_signin_error)
     }
     private var job: Job? = null
@@ -86,17 +97,19 @@ internal class ChatGptAuth private constructor(private val context: Context) {
     }
 
     fun cancelSignIn() { browserReturn.cancel(); job?.cancel() }
-    fun signIn(clientId: String? = null, requestPlanConsent: Boolean = false, returnTo: ChatGptBrowserReturn.Target = ChatGptBrowserReturn.Target.SETTINGS) {
+    fun signIn(clientId: String? = null, requestPlanConsent: Boolean = false, returnTo: ChatGptBrowserReturn.Target = ChatGptBrowserReturn.Target.SETTINGS, browserHost: Context? = null) {
         if (busy.value) return
         busy.value = true; error.value = null; networkProblem.value = false
         val previousProvider = SettingsManager(context).selectedProvider
+        val host = WeakReference(browserHost)
+        stage.value = Stage.CHECKING_NETWORK
         job = scope.launch {
             try {
-                val id = performSignIn(clientId, requestPlanConsent, returnTo)
+                val id = performSignIn(clientId, requestPlanConsent, returnTo, host)
                 if (profiles.first { it.clientId == id }.planEnabled && SettingsManager(context).selectedProvider == previousProvider) activate(id)
             } catch (e: CancellationException) { throw e }
             catch (e: Exception) { error.value = describeError(e) }
-            finally { busy.value = false; job = null }
+            finally { stage.value = Stage.IDLE; busy.value = false; job = null }
         }
     }
 
@@ -107,11 +120,12 @@ internal class ChatGptAuth private constructor(private val context: Context) {
             try { activate(clientId) }
             catch (e: CancellationException) { throw e }
             catch (e: Exception) { error.value = describeError(e) }
-            finally { busy.value = false; job = null }
+            finally { stage.value = Stage.IDLE; busy.value = false; job = null }
         }
     }
 
     suspend fun activate(clientId: String) {
+        stage.value = Stage.LOADING_MODELS
         val token = accessToken(clientId, requireActive = false)
         val models = catalog(clientId, token)
         require(models.isNotEmpty()) { context.getString(R.string.chatgpt_no_models) }
@@ -124,6 +138,7 @@ internal class ChatGptAuth private constructor(private val context: Context) {
             selectedProvider = ChatGptOAuth.PROVIDER
             if (models.none { it.id == selectedModel }) selectedModel = models.first().id
         }
+        revision.value++
     }
 
     suspend fun listModels(clientId: String? = activeClientId): List<ModelInfo> {
@@ -132,7 +147,7 @@ internal class ChatGptAuth private constructor(private val context: Context) {
     }
 
     private suspend fun catalog(id: String, token: String): List<ModelInfo> = ChatGptHttp.use(Request.Builder()
-        .url("${ChatGptOAuth.RESOURCE}/models").header("Authorization", "Bearer $token").build(), id) { response ->
+        .url("${ChatGptOAuth.RESOURCE}/models").header("Authorization", "Bearer $token").build(), id, timeoutSeconds = 45) { response ->
         if (!response.isSuccessful) throw ChatGptHttp.failure(response)
         ChatGptModels.parse(JsonParser.parseString(response.body!!.string()).asJsonObject)
     }
@@ -168,6 +183,7 @@ internal class ChatGptAuth private constructor(private val context: Context) {
     fun signOut(clientId: String) {
         if (busy.value) return
         busy.value = true; error.value = null; networkProblem.value = false
+        stage.value = Stage.SIGNING_OUT
         signingOut.add(clientId)
         revision.value++
         ChatGptHttp.cancelAccount(clientId)
@@ -202,20 +218,20 @@ internal class ChatGptAuth private constructor(private val context: Context) {
                 throw e
             }
             catch (e: Exception) { error.value = describeError(e) }
-            finally { busy.value = false; job = null }
+            finally { stage.value = Stage.IDLE; busy.value = false; job = null }
         }
     }
 
-    private suspend fun performSignIn(selected: String?, consent: Boolean, returnTo: ChatGptBrowserReturn.Target): String = withContext(Dispatchers.IO) {
+    private suspend fun performSignIn(selected: String?, consent: Boolean, returnTo: ChatGptBrowserReturn.Target, host: WeakReference<Context?>): String = withContext(Dispatchers.IO) {
         // Fail before browser consent if the app cannot reach the authentication service.
         // This GET is public and does not consume an authorization code or send credentials.
-        checkingConnection.value = true
-        try { discovery() } finally { checkingConnection.value = false }
+        stage.value = Stage.CHECKING_NETWORK
+        discovery()
         val previous = store.accounts.firstOrNull { it.clientId == selected }
         val client = previous?.clientId ?: store.pendingClient
         mutex.withLock { save(store) } // Persist this installation's stable host identifier before authorization.
         val state = ChatGptOAuth.random(); val nonce = ChatGptOAuth.random(); val verifier = ChatGptOAuth.random()
-        val server = ServerSocket(0, 1, InetAddress.getByName("127.0.0.1")).apply { soTimeout = 1_000 }
+        val server = ServerSocket(0, 8, InetAddress.getByName("127.0.0.1")).apply { soTimeout = 1_000 }
         val redirect = "http://127.0.0.1:${server.localPort}/auth/callback"
         coroutineScope {
             val closer = launch(start = CoroutineStart.UNDISPATCHED) { try { awaitCancellation() } finally { server.close() } }
@@ -226,7 +242,8 @@ internal class ChatGptAuth private constructor(private val context: Context) {
                 }.build()
                 val returnTicket = browserReturn.begin(returnTo)
                 withContext(Dispatchers.Main) {
-                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(authorize.toString())).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                    stage.value = Stage.WAITING_BROWSER
+                    launchBrowser(Uri.parse(authorize.toString()), host.get())
                 }
                 val deadline = System.nanoTime() + 5 * 60 * 1_000_000_000L
                 var callback: ChatGptOAuth.Callback? = null
@@ -235,14 +252,9 @@ internal class ChatGptAuth private constructor(private val context: Context) {
                     val socket = try { server.accept() } catch (_: SocketTimeoutException) { continue }
                     socket.use { incoming ->
                         incoming.soTimeout = 2_000
-                        val line = StringBuilder()
-                        val input = incoming.getInputStream()
-                        val read = runCatching {
-                            while (line.length < 16_384) { val ch = input.read(); if (ch < 0 || ch == 10) break; line.append(ch.toChar()) }
-                        }
-                        if (read.isFailure || line.length >= 16_384) return@use
-                        val target = line.toString().trim().split(' ')
-                        val url = runCatching { if (target.size == 3 && target[0] == "GET" && target[1].startsWith("/")) ("http://127.0.0.1:${server.localPort}" + target[1]).toHttpUrl() else null }.getOrNull()
+                        // Consume all request headers. Closing with unread data can reset the
+                        // browser connection instead of delivering the return page.
+                        val url = runCatching { ChatGptLoopback.read(incoming.getInputStream(), server.localPort) }.getOrNull()
                         val matches = url != null && url.encodedPath == "/auth/callback" &&
                             url.queryParameterValues("state").size == 1 && ChatGptOAuth.same(url.queryParameter("state").orEmpty(), state)
                         val parsed = if (matches) runCatching { ChatGptOAuth.callback(url!!, state, client) } else null
@@ -250,18 +262,22 @@ internal class ChatGptAuth private constructor(private val context: Context) {
                         val body = if (matches) {
                             browserReturn.ready(returnTicket)
                             val returnUrl = "intent://auth-return?ticket=$returnTicket#Intent;scheme=aichat;package=${context.packageName};end"
+                            val fallbackUrl = "aichat://auth-return?ticket=$returnTicket"
                             val escapedMessage = android.text.TextUtils.htmlEncode(message)
                             val linkText = android.text.TextUtils.htmlEncode(context.getString(R.string.chatgpt_return_app))
-                            """<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>$linkText</title></head><body><p>$escapedMessage</p><p><a href="$returnUrl">$linkText</a></p><script>location.replace(${gson.toJson(returnUrl)});</script></body></html>"""
+                            val fallbackText = android.text.TextUtils.htmlEncode(context.getString(R.string.chatgpt_return_fallback))
+                            // Browsers can block automatic app links without a user gesture.
+                            """<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>$linkText</title></head><body><p>$escapedMessage</p><p><a href="$returnUrl">$linkText</a></p><p><a href="$fallbackUrl">$fallbackText</a></p></body></html>"""
                         } else android.text.TextUtils.htmlEncode(message)
-                        val bytes = body.toByteArray(Charsets.UTF_8)
-                        runCatching { incoming.getOutputStream().apply {
-                            write("HTTP/1.1 ${if (matches) "200 OK" else "400 Bad Request"}\r\nContent-Type: text/html; charset=utf-8\r\nCache-Control: no-store\r\nReferrer-Policy: no-referrer\r\nX-Content-Type-Options: nosniff\r\nContent-Security-Policy: default-src 'none'; script-src 'unsafe-inline'; frame-ancestors 'none'\r\nContent-Length: ${bytes.size}\r\nConnection: close\r\n\r\n".toByteArray()); write(bytes); flush()
-                        } }
+                        runCatching {
+                            ChatGptLoopback.respond(incoming.getOutputStream(), matches, body)
+                            incoming.shutdownOutput()
+                        }
                         if (matches) callback = parsed!!.getOrThrow()
                     }
                 }
                 val result = callback ?: error(context.getString(R.string.chatgpt_timeout))
+                stage.value = Stage.VERIFYING
                 if (previous == null) mutex.withLock { save(store.copy(pendingClient = result.clientId)) }
                 val json = tokenRequest(FormBody.Builder().add("grant_type", "authorization_code").add("client_id", result.clientId)
                     .add("code", result.code).add("code_verifier", verifier).add("redirect_uri", redirect).add("resource", ChatGptOAuth.RESOURCE).build())
@@ -272,11 +288,27 @@ internal class ChatGptAuth private constructor(private val context: Context) {
                 mutex.withLock {
                     val old = store.accounts.firstOrNull { it.clientId == account.clientId }
                     require(old == null || old.subject == account.subject)
+                    signingOut.remove(account.clientId)
                     save(store.copy(accounts = if (old == null) store.accounts + account else store.accounts.map { if (it.clientId == account.clientId) account else it }, pendingClient = null))
                 }
                 result.clientId
             } finally { closer.cancel(); server.close() }
         }
+    }
+
+    private fun launchBrowser(uri: Uri, host: Context?) {
+        var current = host
+        while (current is ContextWrapper && current !is Activity && current.baseContext !== current) {
+            current = current.baseContext
+        }
+        val activity = (current as? Activity)?.takeUnless { it.isFinishing || it.isDestroyed }
+        if (activity != null) {
+            try {
+                CustomTabsIntent.Builder().setShowTitle(true).build().launchUrl(activity, uri)
+                return
+            } catch (_: ActivityNotFoundException) { /* No browser supporting the intent. */ }
+        }
+        context.startActivity(Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
 
     private fun tokens(json: JsonObject, previous: Tokens? = null): Tokens {
@@ -293,20 +325,20 @@ internal class ChatGptAuth private constructor(private val context: Context) {
     }
 
     private suspend fun tokenRequest(form: FormBody): JsonObject = ChatGptHttp.use(Request.Builder()
-        .url("${ChatGptOAuth.ISSUER}/api/accounts/oauth/token").post(form).build()) {
+        .url("${ChatGptOAuth.ISSUER}/api/accounts/oauth/token").post(form).build(), timeoutSeconds = 45) {
         if (!it.isSuccessful) throw ChatGptHttp.failure(it)
         JsonParser.parseString(it.body!!.string()).asJsonObject
     }
     private fun trustedAuthUrl(value: String) { val url = value.toHttpUrl(); require(url.isHttps && url.host == "auth.openai.com" && url.port == 443) }
     private suspend fun discovery(): JsonObject = ChatGptHttp.use(Request.Builder()
-        .url("${ChatGptOAuth.ISSUER}/.well-known/openid-configuration").build()) {
+        .url("${ChatGptOAuth.ISSUER}/.well-known/openid-configuration").build(), timeoutSeconds = 45) {
         if (!it.isSuccessful) throw ChatGptHttp.failure(it)
         JsonParser.parseString(it.body!!.string()).asJsonObject.also { data -> require(data["issuer"]?.asString == ChatGptOAuth.ISSUER) }
     }
     private suspend fun verify(token: String, clientId: String, nonce: String?): JsonObject {
         val url = discovery()["jwks_uri"].asString
         trustedAuthUrl(url)
-        val jwks = ChatGptHttp.use(Request.Builder().url(url).build()) {
+        val jwks = ChatGptHttp.use(Request.Builder().url(url).build(), timeoutSeconds = 45) {
             if (!it.isSuccessful) throw ChatGptHttp.failure(it)
             JsonParser.parseString(it.body!!.string()).asJsonObject
         }

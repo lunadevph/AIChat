@@ -440,7 +440,7 @@
     <string name="chatgpt_no_models">No models are available for this ChatGPT connection. Check account access and try again.</string>
     <string name="chatgpt_revoke_unconfirmed">Signed out on this device. Remote sign-out could not be confirmed; disconnect AI Chat in ChatGPT settings.</string>
     <string name="chatgpt_timeout">ChatGPT sign-in timed out. Return to the app and try again.</string>
-    <string name="chatgpt_browser_done">Return to AI Chat to complete sign-in. If access was declined, you can try again from the app.</string>
+    <string name="chatgpt_browser_done">The browser step is complete. Tap Return to AI Chat, or close this tab and switch back to the app. AI Chat will verify your sign-in.</string>
     <string name="chatgpt_browser_invalid">This sign-in callback was not accepted. Return to AI Chat and restart sign-in.</string>
     <string name="chatgpt_account_label">%1$s · Connection %2$d</string>
     <string name="chatgpt_use_account">Use this account</string>
@@ -487,6 +487,12 @@
     <string name="app_logger_cleared">Saved logs cleared. Capture continues.</string>
     <string name="app_logger_clear_failed">Could not clear all log files.</string>
     <string name="chatgpt_dns_error">DNS could not find %1$s. Switch between Wi-Fi and mobile data, or check Private DNS, VPN and firewall settings, then try again. Saved connections are kept.</string>
+    <string name="chatgpt_return_fallback">Open AI Chat directly</string>
+    <string name="chatgpt_verifying">Verifying your ChatGPT sign-in…</string>
+    <string name="chatgpt_loading_models">Sign-in received. Loading available models…</string>
+    <string name="chatgpt_signing_out">Signing out…</string>
+    <string name="chatgpt_request_timeout">The ChatGPT server did not respond in time. Check your connection and try again.</string>
+    <string name="chatgpt_models_timeout">Could not load ChatGPT models in time. If your account is saved, tap Use account to retry.</string>
     <string name="chatgpt_checking_network">Checking the ChatGPT connection…</string>
     <string name="chatgpt_network_settings">Network settings</string>
     <string name="chatgpt_return_app">Return to AI Chat</string>
