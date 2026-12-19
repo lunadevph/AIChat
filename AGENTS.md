@@ -32,7 +32,7 @@ comes from `app/version.properties`.
 Native Android client for chatting with LLM providers over OpenAI-compatible APIs.
 Kotlin + Jetpack Compose (Material 3). See `README.md` for features and layout.
 
-- Min SDK 24, target/compile SDK 37, AGP 9.2.1, Gradle 9.4.1, JDK 17+ (CI uses 21).
+- Min SDK 26, target/compile SDK 37, AGP 9.2.1, Gradle 9.4.1, JDK 17+ (CI uses 21).
 - All providers are reached through an OpenAI-compatible endpoint. Endpoints, model
   IDs, defaults, and key validation live in `Providers.kt`.
 - Claude (`Anthropic`) is the exception: it uses `x-api-key` + `anthropic-version`

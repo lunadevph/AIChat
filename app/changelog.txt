@@ -4,3 +4,4 @@
 - Browse shared device storage when Android file access is granted.
 - Use /workspace paths for assistant-generated files and keep physical shared-storage paths distinct.
 - Added automated theme and file manager regression tests and expanded screenshot coverage.
+- Android 8.0 or later is required by the Miuix UI library.

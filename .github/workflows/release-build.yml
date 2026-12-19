@@ -2,7 +2,7 @@ name: Signed release build (artifact only)
 on:
   push:
     branches: [main]
-    paths: ['app/version.properties']
+    paths: ['app/version.properties', '.github/workflows/release-build.yml']
   workflow_dispatch:
 permissions:
   contents: read

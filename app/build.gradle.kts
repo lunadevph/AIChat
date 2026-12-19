@@ -97,7 +97,7 @@ android {
 
     defaultConfig {
         applicationId = "com.android5.ai"
-        minSdk = 24
+        minSdk = 26
         targetSdk = 37
         versionCode = currentVersionCode
         versionName = currentVersionName
