@@ -8,6 +8,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Column
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.assertHeightIsEqualTo
+import androidx.compose.ui.unit.dp
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.platform.testTag
@@ -44,6 +49,26 @@ class ExpressiveUiRegressionTest {
         }
         compose.onNodeWithText("Test option").assertIsDisplayed().performClick()
         compose.runOnIdle { assertEquals(true, checked.value) }
+    }
+
+    @Test fun compactModelSelectorKeepsBalancedVisualAndTouchHeights() {
+        val theme = mutableStateOf("light")
+        var clicks = 0
+        compose.setContent {
+            val density = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(density.density, 1f)) {
+                AIChatTheme(theme.value) {
+                    CompactModelSelector("preview-assistant", "Custom", "Change model",
+                        onClick = { clicks++ })
+                }
+            }
+        }
+        for (mode in listOf("light", "miuix_light", "miuix_dark")) {
+            compose.runOnIdle { theme.value = mode }
+            compose.onNodeWithTag("model-selector").assertIsDisplayed().assertHeightIsEqualTo(48.dp).performClick()
+            compose.onNodeWithTag("model-selector-pill", useUnmergedTree = true).assertHeightIsEqualTo(36.dp)
+        }
+        compose.runOnIdle { assertEquals(3, clicks) }
     }
 
     @Test fun nativeMiuixControlsAreInteractiveAndThemeChangesKeepState() {

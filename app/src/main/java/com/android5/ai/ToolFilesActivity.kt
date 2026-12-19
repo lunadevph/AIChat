@@ -3,6 +3,12 @@
 package com.android5.ai
 
 import com.android5.ai.ui.theme.ThemeTonalButton
+import com.android5.ai.ui.theme.LocalMiuixEnabled
+import com.android5.ai.ui.theme.ThemeIconButton
+import top.yukonga.miuix.kmp.basic.Card as MiuixCard
+import top.yukonga.miuix.kmp.basic.BasicComponent as MiuixBasicComponent
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+import androidx.compose.ui.platform.testTag
 
 import android.os.Bundle
 import android.text.format.DateUtils
@@ -172,6 +178,7 @@ private fun ToolFilesScreen(initialFile: String?, onBack: () -> Unit) {
     LaunchedEffect(folder) { refresh() }
 
     Scaffold(
+        containerColor = if (LocalMiuixEnabled.current) MiuixTheme.colorScheme.background else MaterialTheme.colorScheme.background,
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
             TopAppBar(
@@ -277,7 +284,7 @@ private fun ToolFilesScreen(initialFile: String?, onBack: () -> Unit) {
                     }
                     entries.isEmpty() -> EmptyToolFiles()
                     else -> LazyColumn(
-                        modifier = Modifier.fillMaxSize().wrapContentWidth(Alignment.CenterHorizontally).widthIn(max = 960.dp),
+                        modifier = Modifier.fillMaxSize().wrapContentWidth(Alignment.CenterHorizontally).widthIn(max = 960.dp).testTag("file-browser-list"),
                         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 24.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
@@ -421,13 +428,33 @@ private fun ToolFileRow(
     onDelete: () -> Unit
 ) {
     val context = LocalContext.current
+    if (LocalMiuixEnabled.current) {
+        MiuixCard(Modifier.fillMaxWidth()) {
+            MiuixBasicComponent(
+                title = entry.name,
+                summary = if (entry.directory) stringResource(R.string.file_folder) else fileMeta(context, entry),
+                modifier = Modifier.testTag("file-entry-${entry.path}"),
+                onClick = onOpen,
+                leftAction = {
+                    Icon(if (entry.directory) Icons.Rounded.FolderOpen else Icons.Rounded.Description,
+                        null, Modifier.size(24.dp), tint = MiuixTheme.colorScheme.primary)
+                },
+                rightActions = {
+                    ThemeIconButton(onClick = onRename) { Icon(Icons.Rounded.Edit, stringResource(R.string.file_rename)) }
+                    ThemeIconButton(onClick = onDelete) { Icon(Icons.Rounded.DeleteOutline,
+                        stringResource(R.string.desc_delete_file), tint = MaterialTheme.colorScheme.error) }
+                }
+            )
+        }
+        return
+    }
 
     Surface(
         onClick = onOpen,
         shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         modifier = Modifier
-            .fillMaxWidth()
+            .fillMaxWidth().testTag("file-entry-${entry.path}")
             .semantics { this.role = Role.Button }
     ) {
         Row(

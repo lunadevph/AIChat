@@ -1,6 +1,7 @@
 package com.android5.ai
 
 import java.io.File
+import java.nio.file.Files
 
 /** The file browser's two roots. Every operation revalidates containment. */
 internal class ManagedFiles(private val workspace: File, private val shared: File?) {
@@ -23,15 +24,18 @@ internal class ManagedFiles(private val workspace: File, private val shared: Fil
             else -> return null
         }
         return try {
-            var current = root.canonicalFile
+            val canonicalRoot = root.canonicalFile
+            var current = canonicalRoot
             val suffix = path.removePrefix(prefix).removePrefix("/")
             if (suffix.isEmpty()) return current
             for (part in suffix.split('/')) {
                 if (!validName(part)) return null
                 val child = File(current, part)
                 // Do not follow links, including links to a different directory inside the root.
-                if (child.absolutePath != child.canonicalPath) return null
-                current = child
+                if (Files.isSymbolicLink(child.toPath())) return null
+                val canonical = child.canonicalFile
+                if (!canonical.path.startsWith(canonicalRoot.path + File.separator)) return null
+                current = canonical
             }
             current
         } catch (_: Exception) { null }

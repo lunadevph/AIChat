@@ -1,6 +1,10 @@
 package com.android5.ai
 
 import com.android5.ai.ui.theme.LocalMiuixEnabled
+import com.android5.ai.ui.theme.ThemeIconButton
+import top.yukonga.miuix.kmp.basic.SmallTitle as MiuixSmallTitle
+import top.yukonga.miuix.kmp.basic.HorizontalDivider as MiuixDivider
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.basic.Card as MiuixCard
 import top.yukonga.miuix.kmp.basic.SmallTopAppBar as MiuixSmallTopAppBar
 import top.yukonga.miuix.kmp.extra.SuperArrow as MiuixSuperArrow
@@ -90,12 +94,13 @@ class SettingsActivity : ComponentActivity() {
                 var showBackup by remember { mutableStateOf(false) }
 
                 Scaffold(
+                    containerColor = if (LocalMiuixEnabled.current) MiuixTheme.colorScheme.background else MaterialTheme.colorScheme.surface,
                     topBar = {
                         if (LocalMiuixEnabled.current) {
                             MiuixSmallTopAppBar(
                                 title = stringResource(R.string.settings_title),
                                 navigationIcon = {
-                                    IconButton(onClick = { goBack() }, shapes = ExpressiveIconButtonShapes) {
+                                    ThemeIconButton(onClick = { goBack() }) {
                                         Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.desc_back))
                                     }
                                 }
@@ -141,21 +146,18 @@ class SettingsActivity : ComponentActivity() {
                             .wrapContentWidth(Alignment.CenterHorizontally)
                             .widthIn(max = 760.dp)
                             .verticalScroll(rememberScrollState())
-                            .padding(horizontal = 20.dp, vertical = 12.dp)
+                            .padding(horizontal = if (LocalMiuixEnabled.current) 12.dp else 20.dp, vertical = 12.dp)
                     ) {
                         val resources = androidx.compose.ui.platform.LocalResources.current
                         val context = LocalContext.current
-                        ExpressivePageHeader(stringResource(R.string.settings_personalize_title),
-                            stringResource(R.string.settings_personalize_body), Icons.Rounded.Tune)
-                        Spacer(Modifier.height(20.dp))
+                        if (!LocalMiuixEnabled.current) {
+                            ExpressivePageHeader(stringResource(R.string.settings_personalize_title),
+                                stringResource(R.string.settings_personalize_body), Icons.Rounded.Tune)
+                            Spacer(Modifier.height(20.dp))
+                        }
                         SettingsSectionHeader(stringResource(R.string.settings_section_provider))
                         
-                        Surface(
-                            shape = MaterialTheme.shapes.large,
-                            color = MaterialTheme.colorScheme.surface,
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        SettingsGroup {
                                 val configuredCount = settingsManager.getAllConfiguredProviders().size
                                 SettingsGroupItem(
                                     title = stringResource(R.string.settings_api_keys_title),
@@ -165,6 +167,7 @@ class SettingsActivity : ComponentActivity() {
                                     trailingBadge = "$configuredCount/${Providers.all(settingsManager.customProviders).size}",
                                     onClick = { showApiKeyManager = true }
                                 )
+                                SettingsRowDivider()
                                 SettingsGroupItem(
                                     title = stringResource(R.string.settings_ai_title),
                                     subtitle = stringResource(R.string.settings_ai_subtitle),
@@ -172,6 +175,7 @@ class SettingsActivity : ComponentActivity() {
                                     badgeColor = MaterialTheme.colorScheme.secondary,
                                     onClick = { showAISettings = true }
                                 )
+                                SettingsRowDivider()
                                 SettingsGroupItem(
                                     title = stringResource(R.string.settings_appearance_title),
                                     subtitle = stringResource(R.string.settings_appearance_subtitle),
@@ -179,18 +183,12 @@ class SettingsActivity : ComponentActivity() {
                                     badgeColor = MaterialTheme.colorScheme.primary,
                                     onClick = { showAppearance = true }
                                 )
-                            }
                         }
 
                         Spacer(Modifier.height(24.dp))
                         SettingsSectionHeader(stringResource(R.string.settings_section_app))
 
-                        Surface(
-                            shape = MaterialTheme.shapes.large,
-                            color = MaterialTheme.colorScheme.surface,
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        SettingsGroup {
                                 SettingsGroupItem(
                                     title = stringResource(R.string.settings_update_title),
                                     subtitle = stringResource(R.string.settings_update_subtitle),
@@ -200,6 +198,7 @@ class SettingsActivity : ComponentActivity() {
                                         startActivity(Intent(this@SettingsActivity, UpdateActivity::class.java))
                                     }
                                 )
+                                SettingsRowDivider()
                                 SettingsGroupItem(
                                     title = stringResource(R.string.settings_backup_title),
                                     subtitle = stringResource(R.string.settings_backup_subtitle),
@@ -207,6 +206,7 @@ class SettingsActivity : ComponentActivity() {
                                     badgeColor = MaterialTheme.colorScheme.tertiary,
                                     onClick = { showBackup = true }
                                 )
+                                SettingsRowDivider()
                                 SettingsGroupItem(
                                     title = stringResource(R.string.settings_about_title),
                                     subtitle = stringResource(R.string.settings_about_subtitle),
@@ -215,6 +215,7 @@ class SettingsActivity : ComponentActivity() {
                                     onClick = { showAboutApp = true }
                                 )
                                 if (BuildConfig.DEBUG) {
+                                    SettingsRowDivider()
                                     SettingsGroupItem(
                                         title = stringResource(R.string.diagnostics_title),
                                         subtitle = stringResource(R.string.diagnostics_subtitle),
@@ -225,7 +226,6 @@ class SettingsActivity : ComponentActivity() {
                                         }
                                     )
                                 }
-                            }
                         }
 
                         Spacer(Modifier.height(32.dp))
@@ -261,7 +261,31 @@ class SettingsActivity : ComponentActivity() {
 }
 
 @Composable
+private fun SettingsGroup(content: @Composable ColumnScope.() -> Unit) {
+    if (LocalMiuixEnabled.current) {
+        MiuixCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 16.dp, content = content)
+    } else {
+        Surface(
+            modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large,
+            color = MaterialTheme.colorScheme.surface
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp), content = content)
+        }
+    }
+}
+
+@Composable
+private fun SettingsRowDivider() {
+    if (LocalMiuixEnabled.current) MiuixDivider(Modifier.padding(start = 52.dp, end = 16.dp))
+}
+
+@Composable
 fun SettingsSectionHeader(text: String) {
+    if (LocalMiuixEnabled.current) {
+        MiuixSmallTitle(text, modifier = Modifier.semantics { heading() },
+            insideMargin = PaddingValues(horizontal = 16.dp, vertical = 8.dp))
+        return
+    }
     Text(
         text = text,
         style = MaterialTheme.typography.titleSmallEmphasized,
@@ -283,14 +307,12 @@ fun SettingsGroupItem(
     onClick: () -> Unit
 ) {
     if (LocalMiuixEnabled.current) {
-        MiuixCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 14.dp) {
-            MiuixSuperArrow(
+        MiuixSuperArrow(
                 title = title, summary = subtitle, rightText = trailingBadge,
                 leftAction = { Icon(icon, null, Modifier.size(22.dp), tint = badgeColor) },
                 onClick = onClick,
                 modifier = Modifier.semantics { role = Role.Button }
             )
-        }
         return
     }
     Surface(

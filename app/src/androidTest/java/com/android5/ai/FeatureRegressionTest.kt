@@ -14,6 +14,20 @@ import java.util.UUID
 class FeatureRegressionTest {
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
 
+    @Test fun fileBrowserListsRealAndroidWorkspaceAndPreservesContainment() {
+        val root = File(context.cacheDir, "browser-${UUID.randomUUID()}").apply { mkdirs() }
+        try {
+            val browser = ManagedFiles(root, null)
+            assertTrue(browser.mkdir("/workspace", "Folder"))
+            File(root, "Folder/note.txt").writeText("Android fixture")
+            assertEquals(listOf("Folder"), browser.list("/workspace").map { it.name })
+            assertEquals("/workspace/Folder/note.txt", browser.list("/workspace/Folder").single().path)
+            assertEquals("Android fixture", browser.resolve("/workspace/Folder/note.txt")!!.readText())
+            assertNull(browser.resolve("/workspace/../outside"))
+            assertNull(browser.resolve("/storage/emulated/0"))
+        } finally { root.deleteRecursively() }
+    }
+
     @Test fun interruptedConversationRecoversOnReload() {
         val store = ConversationStore(context)
         val conversation = Conversation(messages = listOf(

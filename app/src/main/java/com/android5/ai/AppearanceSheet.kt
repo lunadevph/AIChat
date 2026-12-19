@@ -18,6 +18,15 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.android5.ai.ui.theme.ExpressiveSheetShape
+import top.yukonga.miuix.kmp.basic.Card as MiuixCard
+import top.yukonga.miuix.kmp.basic.BasicComponent as MiuixBasicComponent
+import top.yukonga.miuix.kmp.basic.BasicComponentDefaults as MiuixComponentDefaults
+import top.yukonga.miuix.kmp.basic.HorizontalDivider as MiuixDivider
+import top.yukonga.miuix.kmp.basic.SmallTitle as MiuixSmallTitle
+import top.yukonga.miuix.kmp.basic.TabRowWithContour as MiuixTabRow
+import top.yukonga.miuix.kmp.basic.Text as MiuixText
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+import com.android5.ai.ui.theme.LocalMiuixEnabled
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -42,7 +51,7 @@ fun AppearanceSheet(settingsManager: SettingsManager, onDismiss: () -> Unit) {
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        containerColor = if (isMiuix) MiuixTheme.colorScheme.background else MaterialTheme.colorScheme.surfaceContainerLow,
         shape = ExpressiveSheetShape
     ) {
         BoxWithConstraints(Modifier.fillMaxWidth()) {
@@ -53,11 +62,18 @@ fun AppearanceSheet(settingsManager: SettingsManager, onDismiss: () -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 item {
-                    Text(stringResource(R.string.settings_appearance_title), style = MaterialTheme.typography.headlineMediumEmphasized)
-                    Text(stringResource(R.string.appearance_intro), style = MaterialTheme.typography.bodyMedium)
+                    if (isMiuix) {
+                        MiuixText(stringResource(R.string.settings_appearance_title), style = MiuixTheme.textStyles.title1)
+                        Spacer(Modifier.height(6.dp))
+                        MiuixText(stringResource(R.string.appearance_intro), style = MiuixTheme.textStyles.body2,
+                            color = MiuixTheme.colorScheme.onSurfaceSecondary)
+                    } else {
+                        Text(stringResource(R.string.settings_appearance_title), style = MaterialTheme.typography.headlineMediumEmphasized)
+                        Text(stringResource(R.string.appearance_intro), style = MaterialTheme.typography.bodyMedium)
+                    }
                 }
                 item {
-                    Text(stringResource(R.string.appearance_design_system), style = MaterialTheme.typography.titleMediumEmphasized)
+                    AppearanceSectionTitle(stringResource(R.string.appearance_design_system))
                     Spacer(Modifier.height(8.dp))
                     ThemeFamilyTile(
                         title = stringResource(R.string.theme_material_expressive),
@@ -78,9 +94,28 @@ fun AppearanceSheet(settingsManager: SettingsManager, onDismiss: () -> Unit) {
                     )
                 }
                 item {
-                    Text(stringResource(R.string.appearance_colors),
-                        style = MaterialTheme.typography.titleMediumEmphasized)
+                    AppearanceSectionTitle(stringResource(R.string.appearance_colors))
                 }
+                if (isMiuix) {
+                    item {
+                        MiuixCard(modifier = Modifier.fillMaxWidth()) {
+                            options.forEachIndexed { index, (key, label, color) ->
+                                if (index != 0) MiuixDivider(Modifier.padding(start = 48.dp, end = 16.dp))
+                                val chosen = theme == key
+                                MiuixBasicComponent(
+                                    title = stringResource(label),
+                                    modifier = Modifier.testTag("theme-mode-$key")
+                                        .semantics { role = Role.RadioButton; selected = chosen },
+                                    titleColor = MiuixComponentDefaults.titleColor(
+                                        if (chosen) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.onSurface),
+                                    leftAction = { Box(Modifier.size(24.dp).background(color, CircleShape)) },
+                                    rightActions = { SelectionIndicator(chosen, size = 20.dp) },
+                                    onClick = { settingsManager.themeMode = key }
+                                )
+                            }
+                        }
+                    }
+                } else {
                 options.chunked(columns).forEach { row ->
                     item {
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -106,14 +141,23 @@ fun AppearanceSheet(settingsManager: SettingsManager, onDismiss: () -> Unit) {
                         }
                     }
                 }
+                }
                 item {
-                    Text(stringResource(R.string.bubble_style_title), style = MaterialTheme.typography.titleMediumEmphasized)
+                    AppearanceSectionTitle(stringResource(R.string.bubble_style_title))
+                    val bubbleOptions = listOf("outlined" to R.string.bubble_outlined, "filled" to R.string.bubble_filled,
+                        "tonal" to R.string.bubble_tonal, "classic" to R.string.bubble_classic)
+                    if (isMiuix) {
+                        MiuixTabRow(tabs = bubbleOptions.map { stringResource(it.second) },
+                            selectedTabIndex = bubbleOptions.indexOfFirst { it.first == style }.coerceAtLeast(0),
+                            height = 48.dp, minWidth = 80.dp,
+                            onTabSelected = { settingsManager.bubbleStyle = bubbleOptions[it].first })
+                    } else {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        listOf("outlined" to R.string.bubble_outlined, "filled" to R.string.bubble_filled,
-                            "tonal" to R.string.bubble_tonal, "classic" to R.string.bubble_classic).forEach { (key, label) ->
+                        bubbleOptions.forEach { (key, label) ->
                             FilterChip(selected = style == key, onClick = { settingsManager.bubbleStyle = key },
                                 label = { Text(stringResource(label)) })
                         }
+                    }
                     }
                 }
                 item {
@@ -140,6 +184,20 @@ fun AppearanceSheet(settingsManager: SettingsManager, onDismiss: () -> Unit) {
 @Composable
 private fun ThemeFamilyTile(title: String, description: String, color: Color, chosen: Boolean,
                             tag: String, onClick: () -> Unit) {
+    if (LocalMiuixEnabled.current) {
+        MiuixCard(modifier = Modifier.fillMaxWidth()) {
+            MiuixBasicComponent(
+                title = title, summary = description,
+                modifier = Modifier.testTag(tag).semantics { role = Role.RadioButton; selected = chosen },
+                titleColor = MiuixComponentDefaults.titleColor(
+                    if (chosen) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.onSurface),
+                leftAction = { Box(Modifier.size(28.dp).background(color, MaterialTheme.shapes.small)) },
+                rightActions = { SelectionIndicator(chosen, size = 20.dp) },
+                onClick = onClick
+            )
+        }
+        return
+    }
     Surface(onClick = onClick,
         modifier = Modifier.fillMaxWidth().testTag(tag).semantics { role = Role.RadioButton; selected = chosen },
         shape = MaterialTheme.shapes.large,
@@ -156,5 +214,14 @@ private fun ThemeFamilyTile(title: String, description: String, color: Color, ch
             }
             if (chosen) SelectionIndicator(true, size = 20.dp)
         }
+    }
+}
+
+@Composable
+private fun AppearanceSectionTitle(title: String) {
+    if (LocalMiuixEnabled.current) {
+        MiuixSmallTitle(title, insideMargin = PaddingValues(horizontal = 12.dp, vertical = 8.dp))
+    } else {
+        Text(title, style = MaterialTheme.typography.titleMediumEmphasized)
     }
 }

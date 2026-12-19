@@ -1,6 +1,15 @@
 package com.android5.ai
 
 import com.android5.ai.ui.theme.ThemeSearchField
+import com.android5.ai.ui.theme.LocalMiuixEnabled
+import com.android5.ai.ui.theme.ThemeIconButton
+import top.yukonga.miuix.kmp.basic.Card as MiuixCard
+import top.yukonga.miuix.kmp.basic.BasicComponent as MiuixBasicComponent
+import top.yukonga.miuix.kmp.basic.BasicComponentDefaults as MiuixComponentDefaults
+import top.yukonga.miuix.kmp.basic.TabRowWithContour as MiuixTabRow
+import top.yukonga.miuix.kmp.extra.SuperDropdown as MiuixSuperDropdown
+import top.yukonga.miuix.kmp.basic.Text as MiuixText
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
@@ -85,6 +94,7 @@ fun ModelPickerSheet(
     var favoriteOnly by remember { mutableStateOf(false) }
     var favorites by remember { mutableStateOf(settingsManager.favoriteModels) }
     val provider = settingsManager.selectedProvider
+    val native = LocalMiuixEnabled.current
     var searchQuery by remember { mutableStateOf("") }
     var providerExpanded by remember { mutableStateOf(false) }
 
@@ -108,7 +118,7 @@ fun ModelPickerSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        containerColor = if (native) MiuixTheme.colorScheme.background else MaterialTheme.colorScheme.surfaceContainerLow,
         shape = com.android5.ai.ui.theme.ExpressiveSheetShape
     ) {
         Column(
@@ -123,6 +133,16 @@ fun ModelPickerSheet(
                     .padding(horizontal = 20.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
+                if (native) {
+                    MiuixText(stringResource(R.string.menu_change_model),
+                        modifier = Modifier.fillMaxWidth(), style = MiuixTheme.textStyles.title2,
+                        fontWeight = FontWeight.Medium)
+                    Spacer(Modifier.height(4.dp))
+                    MiuixText(currentModel?.displayName ?: stringResource(R.string.label_select_model),
+                        modifier = Modifier.fillMaxWidth(), style = MiuixTheme.textStyles.body2,
+                        color = MiuixTheme.colorScheme.onSurfaceSecondary, maxLines = 1,
+                        overflow = TextOverflow.Ellipsis)
+                } else {
                 Surface(
                     modifier = Modifier.size(58.dp),
                     shape = MaterialTheme.shapes.large,
@@ -174,10 +194,28 @@ fun ModelPickerSheet(
                     )
                 }
 
+                }
                 Spacer(Modifier.height(14.dp))
 
                 // Provider selector, so switching providers does not require a trip
                 // to Settings. Changing it re-fetches the catalog.
+                if (native) {
+                    val providers = Providers.all(customProviders)
+                    val selectedIndex = providers.indexOfFirst { it.name == provider }.coerceAtLeast(0)
+                    MiuixCard(modifier = Modifier.fillMaxWidth()) {
+                        MiuixSuperDropdown(
+                            title = stringResource(R.string.label_provider),
+                            items = providers.map { it.name }, selectedIndex = selectedIndex,
+                            maxHeight = 340.dp, onSelectedIndexChange = { index ->
+                                val next = providers[index].name
+                                if (next != provider) {
+                                    settingsManager.selectedProvider = next
+                                    onProviderChange(next)
+                                }
+                            }
+                        )
+                    }
+                } else {
                 Text(
                     stringResource(R.string.label_provider),
                     style = MaterialTheme.typography.labelMedium,
@@ -212,6 +250,7 @@ fun ModelPickerSheet(
                     }
                 }
 
+                }
                 Spacer(Modifier.height(14.dp))
 
                 ThemeSearchField(
@@ -245,6 +284,17 @@ fun ModelPickerSheet(
 
                 Spacer(Modifier.height(8.dp))
 
+                if (native) {
+                    MiuixTabRow(
+                        tabs = listOf(stringResource(R.string.label_all_models),
+                            stringResource(R.string.label_vision), stringResource(R.string.model_favorites)),
+                        selectedTabIndex = when { favoriteOnly -> 2; visionOnly -> 1; else -> 0 },
+                        modifier = Modifier.fillMaxWidth(),
+                        height = 48.dp, minWidth = 72.dp,
+                        onTabSelected = { index -> visionOnly = index == 1; favoriteOnly = index == 2 }
+                    )
+                    Spacer(Modifier.height(8.dp))
+                } else {
                 Row(
                     modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -301,6 +351,7 @@ fun ModelPickerSheet(
                         shape = MaterialTheme.shapes.extraSmall
                     )
                 }
+                }
                 Text(
                         text = pluralStringResource(
                             R.plurals.label_model_count,
@@ -349,6 +400,34 @@ fun ModelPickerSheet(
                         val selected = model.id == currentModelId
                         val favorite = ModelFavorites.key(provider, model.id) in favorites
 
+                        if (native) {
+                            val summary = model.description?.removePrefix("models/")?.takeIf { it.isNotBlank() }
+                                ?: model.cleanId.takeIf { !model.id.equals(model.displayName, ignoreCase = true) }
+                            MiuixCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 14.dp) {
+                                MiuixBasicComponent(
+                                    title = model.displayName,
+                                    summary = listOfNotNull(summary, stringResource(R.string.label_vision)
+                                        .takeIf { model.capabilities.contains("vision") }).joinToString(" · ").ifBlank { null },
+                                    titleColor = MiuixComponentDefaults.titleColor(
+                                        color = if (selected) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.onSurface),
+                                    modifier = Modifier.semantics {
+                                        role = Role.RadioButton; this.selected = selected
+                                    },
+                                    onClick = { onSelect(model.id) },
+                                    rightActions = {
+                                        SelectionIndicator(selected, size = 20.dp)
+                                        ThemeIconButton(onClick = {
+                                            favorites = ModelFavorites.toggle(favorites, provider, model.id)
+                                            settingsManager.favoriteModels = favorites
+                                        }) {
+                                            Icon(if (favorite) Icons.Rounded.Star else Icons.Rounded.StarBorder,
+                                                stringResource(if (favorite) R.string.model_remove_favorite else R.string.model_add_favorite),
+                                                tint = if (favorite) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.onSurfaceSecondary)
+                                        }
+                                    }
+                                )
+                            }
+                        } else {
                         Surface(
                             onClick = { onSelect(model.id) },
                             shape = MaterialTheme.shapes.medium,
@@ -455,6 +534,7 @@ fun ModelPickerSheet(
                                     )
                                 }
                             }
+                        }
                         }
                     }
                 }

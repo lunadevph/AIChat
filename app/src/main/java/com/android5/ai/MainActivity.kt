@@ -3,12 +3,17 @@
 package com.android5.ai
 
 import com.android5.ai.ui.theme.ThemeSearchField
+import com.android5.ai.ui.theme.ThemeIconButton
+import com.android5.ai.ui.theme.ThemeActionButton
+import com.android5.ai.ui.theme.ThemeTonalButton
+import top.yukonga.miuix.kmp.basic.SmallTopAppBar as MiuixSmallTopAppBar
+import top.yukonga.miuix.kmp.basic.Card as MiuixCard
+import top.yukonga.miuix.kmp.basic.BasicComponent as MiuixBasicComponent
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 import com.android5.ai.ui.theme.LocalMiuixEnabled
 import top.yukonga.miuix.kmp.basic.TextField as MiuixTextField
 import top.yukonga.miuix.kmp.utils.G2RoundedCornerShape
 
-import com.android5.ai.ui.theme.ThemeActionButton
-import com.android5.ai.ui.theme.ThemeTonalButton
 
 import android.content.Intent
 import android.net.Uri
@@ -643,131 +648,22 @@ fun ChatScreen(
         }
 
         Scaffold(
-            containerColor = MaterialTheme.colorScheme.surface,
+            containerColor = if (LocalMiuixEnabled.current) MiuixTheme.colorScheme.background else MaterialTheme.colorScheme.surface,
             topBar = {
-                CenterAlignedTopAppBar(
-                    colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-                    navigationIcon = {
-                        IconButton(
-                            onClick = {
-                                scope.launch {
-                                    drawerState.open()
-                                }
-                            },
-                            shapes = ExpressiveIconButtonShapes
-                        ) {
-                            Icon(
-                                Icons.Rounded.Menu,
-                                stringResource(R.string.desc_open_menu)
-                            )
-                        }
-                    },
-                    // The mark, the name and the current model in one centred row,
-                    // the way the bar carried them before the flexible app bar.
-                    title = {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            AppLogo(size = 30.dp)
-
-                            Text(
-                                text = stringResource(R.string.app_name),
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface,
-                                maxLines = 1,
-                                softWrap = false,
-                                overflow = TextOverflow.Ellipsis,
-                                // Bounded so the model pill keeps its room on the
-                                // narrowest screens; the row is centred by the bar.
-                                modifier = Modifier.widthIn(max = 96.dp)
-                            )
-
-                            Surface(
-                                onClick = {
-                                    showModelSheet = true
-                                },
-                                modifier = Modifier.heightIn(min = 48.dp)
-                                    .semantics { role = Role.Button; contentDescription = modelPickerDescription },
-                                shape = RoundedCornerShape(50),
-                                color = MaterialTheme.colorScheme.secondaryContainer,
-                                border = BorderStroke(
-                                    1.2.dp,
-                                    MaterialTheme.colorScheme.outlineVariant
-                                        .copy(alpha = 0.6f)
-                                ),
-                                tonalElevation = 2.dp
-                            ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    modifier = Modifier.padding(
-                                        start = 6.dp,
-                                        end = 8.dp,
-                                        top = 6.dp,
-                                        bottom = 6.dp
-                                    )
-                                ) {
-                                    Surface(
-                                        shape = CircleShape,
-                                        color = MaterialTheme.colorScheme.surface,
-                                        border = BorderStroke(
-                                            0.8.dp,
-                                            MaterialTheme.colorScheme.primary
-                                                .copy(alpha = 0.3f)
-                                        ),
-                                        tonalElevation = 1.dp,
-                                        modifier = Modifier.size(22.dp)
-                                    ) {
-                                        Box(contentAlignment = Alignment.Center) {
-                                            ProviderIcon(
-                                                provider = settingsManager.selectedProvider,
-                                                contentDescription = null,
-                                                modifier = Modifier.size(15.dp)
-                                            )
-                                        }
-                                    }
-
-                                    Spacer(Modifier.width(6.dp))
-
-                                    val modelName =
-                                        viewModel.availableModels.find {
-                                            it.id == settingsManager.selectedModel
-                                        }?.displayName
-                                            ?: stringResource(
-                                                R.string.label_select_model
-                                            )
-
-                                    Text(
-                                        text = modelName,
-                                        style = MaterialTheme.typography.labelMedium,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = MaterialTheme.colorScheme.onSecondaryContainer,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                        modifier = Modifier.widthIn(max = 88.dp)
-                                    )
-
-                                    Spacer(Modifier.width(2.dp))
-
-                                    Icon(
-                                        Icons.Rounded.KeyboardArrowDown,
-                                        null,
-                                        Modifier.size(17.dp),
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                            }
-                        }
-                    },
-                    actions = {
+                val modelName = viewModel.availableModels.find { it.id == settingsManager.selectedModel }
+                    ?.displayName ?: stringResource(R.string.label_select_model)
+                val selector: @Composable () -> Unit = {
+                    CompactModelSelector(modelName, settingsManager.selectedProvider, modelPickerDescription,
+                        onClick = { showModelSheet = true })
+                }
+                val navigation: @Composable () -> Unit = {
+                    ThemeIconButton(onClick = { scope.launch { drawerState.open() } }) {
+                        Icon(Icons.Rounded.Menu, stringResource(R.string.desc_open_menu))
+                    }
+                }
+                val overflowMenu: @Composable () -> Unit = {
                         Box {
-                            IconButton(
-                                onClick = {
-                                    showMenu = true
-                                },
-                                shapes = ExpressiveIconButtonShapes
-                            ) {
+                            ThemeIconButton(onClick = { showMenu = true }) {
                                 Icon(
                                     Icons.Rounded.MoreVert,
                                     stringResource(R.string.menu_more)
@@ -850,8 +746,33 @@ fun ChatScreen(
                                 )
                             }
                         }
-                    }
-                )
+
+                }
+                if (LocalMiuixEnabled.current) {
+                    MiuixSmallTopAppBar(
+                        title = stringResource(R.string.app_name),
+                        horizontalPadding = 4.dp,
+                        navigationIcon = navigation,
+                        actions = { selector(); overflowMenu() }
+                    )
+                } else {
+                    CenterAlignedTopAppBar(
+                        colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                        navigationIcon = navigation,
+                        title = {
+                            Row(verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                                AppLogo(size = 30.dp)
+                                Text(stringResource(R.string.app_name),
+                                    style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
+                                    maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.widthIn(max = 82.dp))
+                                selector()
+                            }
+                        },
+                        actions = { overflowMenu() }
+                    )
+                }
             },
             bottomBar = {
                 Column(
@@ -867,9 +788,9 @@ fun ChatScreen(
                 ) {
                     Surface(
                         modifier = Modifier.widthIn(max = 760.dp).fillMaxWidth(),
-                        shape = MaterialTheme.shapes.extraLarge,
-                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        border = BorderStroke(
+                        shape = if (LocalMiuixEnabled.current) G2RoundedCornerShape(20.dp) else MaterialTheme.shapes.extraLarge,
+                        color = if (LocalMiuixEnabled.current) MiuixTheme.colorScheme.surface else MaterialTheme.colorScheme.surfaceContainerHigh,
+                        border = if (LocalMiuixEnabled.current) null else BorderStroke(
                             1.dp,
                             if (inputText.isNotBlank()) MaterialTheme.colorScheme.primary
                             else MaterialTheme.colorScheme.outlineVariant
@@ -945,7 +866,8 @@ fun ChatScreen(
                                     useLabelAsPlaceholder = true,
                                     maxLines = 5,
                                     labelColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    backgroundColor = MaterialTheme.colorScheme.surfaceContainerLow
+                                    backgroundColor = MiuixTheme.colorScheme.secondaryContainer,
+                                    insideMargin = androidx.compose.ui.unit.DpSize(14.dp, 12.dp)
                                 )
                             } else OutlinedTextField(
                                 value = inputText,
@@ -980,6 +902,24 @@ fun ChatScreen(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
+                                if (LocalMiuixEnabled.current) {
+                                    val toggleContent: @Composable RowScope.() -> Unit = {
+                                        Icon(Icons.Rounded.Public, null, Modifier.size(18.dp))
+                                        Spacer(Modifier.width(6.dp))
+                                        Text(stringResource(R.string.setting_web_search), maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis)
+                                    }
+                                    val modifier = Modifier.weight(1f, fill = false).semantics {
+                                        contentDescription = webSearchDescription; selected = webSearchOn
+                                    }
+                                    if (webSearchOn) ThemeActionButton(
+                                        onClick = { settingsManager.webSearchEnabled = false },
+                                        modifier = modifier, content = toggleContent
+                                    ) else ThemeTonalButton(
+                                        onClick = { settingsManager.webSearchEnabled = true },
+                                        modifier = modifier, content = toggleContent
+                                    )
+                                } else {
                                 ToggleButton(
                                     checked = webSearchOn,
                                     onCheckedChange = { settingsManager.webSearchEnabled = it },
@@ -990,57 +930,20 @@ fun ChatScreen(
                                     Spacer(Modifier.width(6.dp))
                                     Text(stringResource(R.string.setting_web_search), maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 }
+                                }
                                 Spacer(Modifier.width(8.dp))
 
-                                // Expressive split button: the leading half sends (or
-                                // stops), the trailing half opens the attach menu.
-                                SplitButtonLayout(
-                                    leadingButton = {
-                                        if (viewModel.isLoading) {
-                                            SplitButtonDefaults.LeadingButton(
-                                                onClick = {
-                                                    viewModel.stopGeneration()
-                                                },
-                                                colors = ButtonDefaults.buttonColors(
-                                                    containerColor = MaterialTheme.colorScheme.error,
-                                                    contentColor = MaterialTheme.colorScheme.onError
-                                                )
-                                            ) {
-                                                Icon(
-                                                    Icons.Rounded.Stop,
-                                                    stringResource(R.string.desc_stop),
-                                                    Modifier.size(20.dp)
-                                                )
-                                            }
-                                        } else {
-                                            val canSend =
-                                                inputText.isNotBlank() ||
-                                                    viewModel.selectedImageUri != null
-
-                                            SplitButtonDefaults.LeadingButton(
-                                                onClick = {
-                                                    if (canSend && viewModel.sendMessage(inputText, context)) {
-                                                        followLatest = true
-                                                        viewModel.updateDraft(conversationId, "")
-                                                    }
-                                                },
-                                                enabled = canSend
-                                            ) {
-                                                Icon(
-                                                    Icons.AutoMirrored.Rounded.Send,
-                                                    stringResource(R.string.desc_send),
-                                                    Modifier.size(20.dp)
-                                                )
-                                            }
-                                        }
-                                    },
-                                    trailingButton = {
+                                val moreActions: @Composable () -> Unit = {
                                         Box {
-                                            SplitButtonDefaults.TonalTrailingButton(
-                                                checked = menuExpanded,
-                                                onCheckedChange = {
-                                                    menuExpanded = it
+                                            if (LocalMiuixEnabled.current) {
+                                                ThemeTonalButton(onClick = { menuExpanded = !menuExpanded }) {
+                                                    Icon(Icons.Rounded.Add,
+                                                        stringResource(if (menuExpanded) R.string.tool_collapse else R.string.desc_more_actions),
+                                                        Modifier.size(20.dp))
                                                 }
+                                            } else SplitButtonDefaults.TonalTrailingButton(
+                                                checked = menuExpanded,
+                                                onCheckedChange = { menuExpanded = it }
                                             ) {
                                                 Icon(
                                                     if (menuExpanded) Icons.Rounded.KeyboardArrowUp else Icons.Rounded.KeyboardArrowDown,
@@ -1108,8 +1011,73 @@ fun ChatScreen(
                                                 )
                                             }
                                         }
+                                }
+                                if (LocalMiuixEnabled.current) {
+                                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                        verticalAlignment = Alignment.CenterVertically) {
+                                        moreActions()
+                                        val canSend = inputText.isNotBlank() || viewModel.selectedImageUri != null
+                                        ThemeActionButton(
+                                            enabled = viewModel.isLoading || canSend,
+                                            onClick = {
+                                                if (viewModel.isLoading) viewModel.stopGeneration()
+                                                else if (canSend && viewModel.sendMessage(inputText, context)) {
+                                                    followLatest = true
+                                                    viewModel.updateDraft(conversationId, "")
+                                                }
+                                            }
+                                        ) {
+                                            Icon(if (viewModel.isLoading) Icons.Rounded.Stop else Icons.AutoMirrored.Rounded.Send,
+                                                stringResource(if (viewModel.isLoading) R.string.desc_stop else R.string.desc_send),
+                                                Modifier.size(20.dp))
+                                        }
                                     }
+                                } else {
+                                // Expressive split button: the leading half sends (or
+                                // stops), the trailing half opens the attach menu.
+                                SplitButtonLayout(
+                                    leadingButton = {
+                                        if (viewModel.isLoading) {
+                                            SplitButtonDefaults.LeadingButton(
+                                                onClick = {
+                                                    viewModel.stopGeneration()
+                                                },
+                                                colors = ButtonDefaults.buttonColors(
+                                                    containerColor = MaterialTheme.colorScheme.error,
+                                                    contentColor = MaterialTheme.colorScheme.onError
+                                                )
+                                            ) {
+                                                Icon(
+                                                    Icons.Rounded.Stop,
+                                                    stringResource(R.string.desc_stop),
+                                                    Modifier.size(20.dp)
+                                                )
+                                            }
+                                        } else {
+                                            val canSend =
+                                                inputText.isNotBlank() ||
+                                                    viewModel.selectedImageUri != null
+
+                                            SplitButtonDefaults.LeadingButton(
+                                                onClick = {
+                                                    if (canSend && viewModel.sendMessage(inputText, context)) {
+                                                        followLatest = true
+                                                        viewModel.updateDraft(conversationId, "")
+                                                    }
+                                                },
+                                                enabled = canSend
+                                            ) {
+                                                Icon(
+                                                    Icons.AutoMirrored.Rounded.Send,
+                                                    stringResource(R.string.desc_send),
+                                                    Modifier.size(20.dp)
+                                                )
+                                            }
+                                        }
+                                    },
+                                    trailingButton = { moreActions() }
                                 )
+                                }
                             }
                         }
                     }
@@ -1159,6 +1127,18 @@ fun ChatScreen(
                                 suggestions.chunked(columns).forEach { group ->
                                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                         group.forEach { (title, prompt, icon) ->
+                                            if (LocalMiuixEnabled.current) {
+                                                MiuixCard(modifier = Modifier.weight(1f), cornerRadius = 16.dp) {
+                                                    MiuixBasicComponent(title = title,
+                                                        leftAction = { Icon(icon, null, Modifier.size(22.dp),
+                                                            tint = MiuixTheme.colorScheme.primary) },
+                                                        onClick = {
+                                                            viewModel.updateDraft(conversationId,
+                                                                if (inputText.isBlank()) prompt else inputText + "\n\n" + prompt)
+                                                            composerFocus.requestFocus()
+                                                        })
+                                                }
+                                            } else {
                                             Surface(
                                                 onClick = {
                                                     // Starter prompts are editable before sending.
@@ -1175,6 +1155,7 @@ fun ChatScreen(
                                                     Icon(icon, null, Modifier.size(24.dp), tint = MaterialTheme.colorScheme.primary)
                                                     Text(title, style = MaterialTheme.typography.titleMediumEmphasized)
                                                 }
+                                            }
                                             }
                                         }
                                     }

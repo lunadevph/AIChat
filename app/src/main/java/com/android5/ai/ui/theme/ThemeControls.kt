@@ -5,6 +5,10 @@ package com.android5.ai.ui.theme
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.material3.Button
+import androidx.compose.material3.IconButton
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.DpSize
+import top.yukonga.miuix.kmp.basic.IconButton as MiuixIconButton
 import androidx.compose.material3.ButtonShapes
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.LocalContentColor
@@ -91,14 +95,32 @@ internal fun ThemeSearchField(
         MiuixTextField(
             value = value, onValueChange = onValueChange, modifier = modifier,
             label = placeholder, useLabelAsPlaceholder = true, singleLine = true,
+            insideMargin = DpSize(14.dp, 12.dp),
             labelColor = MaterialTheme.colorScheme.onSurfaceVariant,
             leadingIcon = leadingIcon, trailingIcon = trailingIcon
         )
     } else {
         OutlinedTextField(
             value = value, onValueChange = onValueChange, modifier = modifier,
-            placeholder = { Text(placeholder) }, singleLine = true, shape = shape,
+            placeholder = { Text(placeholder, maxLines = 1, overflow = TextOverflow.Ellipsis) }, singleLine = true, shape = shape,
             leadingIcon = leadingIcon, trailingIcon = trailingIcon
         )
+    }
+}
+
+/** Native Miuix icon controls, with the same accessible minimum as Material. */
+@Composable
+internal fun ThemeIconButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    content: @Composable () -> Unit
+) {
+    if (LocalMiuixEnabled.current) {
+        MiuixIconButton(onClick = onClick, modifier = modifier, enabled = enabled,
+            minHeight = 48.dp, minWidth = 48.dp, cornerRadius = 14.dp, content = content)
+    } else {
+        IconButton(onClick = onClick, modifier = modifier, enabled = enabled,
+            shapes = ExpressiveIconButtonShapes, content = content)
     }
 }

@@ -111,6 +111,8 @@ class ScreenshotGalleryTest {
         val image = File(root, "preview-illustration.png")
         createFixtureImage(image)
         File(root, "project-notes.txt").writeText("Screenshot fixture only. No personal files.")
+        File(root, "Project").mkdirs()
+        File(root, "Project/outline.md").writeText("Example project outline")
         val first = Conversation(title = "Android performance",
             messages = listOf(
                 Message(role = "user", content = "How can I make my Android app faster?"),
@@ -208,14 +210,25 @@ class ScreenshotGalleryTest {
             text(R.string.backup_settings_intro).assertIsDisplayed()
             capture("12-backup")
         }
+        assertTrue(ManagedFiles(root, null).list("/workspace").any { it.name == "project-notes.txt" })
         ActivityScenario.launch(ToolFilesActivity::class.java).use {
-            // The top bar and the page header both say "Tool files". Wait for
-            // the synthetic workspace entry instead of racing asynchronous IO.
-            compose.waitUntil(timeoutMillis = 10_000) {
-                compose.onAllNodesWithText("project-notes.txt").fetchSemanticsNodes().size == 1
+            try {
+                awaitFileBrowser()
+                compose.onNodeWithTag("file-browser-list", useUnmergedTree = true)
+                    .performScrollToNode(hasTestTag("file-entry-/workspace/project-notes.txt"))
+                compose.onNodeWithTag("file-entry-/workspace/project-notes.txt").assertIsDisplayed()
+                capture("13-tool-files")
+                compose.onNodeWithTag("file-entry-/workspace/project-notes.txt").performClick()
+                compose.waitUntil(timeoutMillis = 10_000) {
+                    compose.onAllNodesWithText("Screenshot fixture only. No personal files.",
+                        useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+                }
+                capture("13a-file-preview")
+                text(R.string.btn_close).performClick()
+            } catch (e: Throwable) {
+                capture("13-file-browser-diagnostic")
+                throw e
             }
-            compose.onNodeWithText("project-notes.txt").assertIsDisplayed()
-            capture("13-tool-files")
         }
         ActivityScenario.launch(DebugActivity::class.java).use {
             text(R.string.diagnostics_title).assertIsDisplayed()
@@ -265,12 +278,22 @@ class ScreenshotGalleryTest {
             text(R.string.menu_change_model).assertIsDisplayed()
             capture("20-miuix-model-picker")
         }
+        ActivityScenario.launch(ToolFilesActivity::class.java).use {
+            awaitFileBrowser()
+            capture("22-miuix-file-browser")
+        }
         instrumentation.runOnMainSync { settings.themeMode = "miuix_dark" }
         ActivityScenario.launch(MainActivity::class.java).use {
             compose.onNodeWithTag("chat-composer").assertIsDisplayed()
             capture("21-miuix-chat-dark")
         }
         instrumentation.runOnMainSync { settings.themeMode = "light" }
+    }
+
+    private fun awaitFileBrowser() {
+        compose.waitUntil(timeoutMillis = 15_000) {
+            compose.onAllNodesWithTag("file-browser-list", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+        }
     }
 
     private fun createFixtureImage(file: File) {
