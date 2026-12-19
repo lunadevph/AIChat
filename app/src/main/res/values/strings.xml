@@ -337,7 +337,7 @@
     <string name="backup_include_chats">Conversations</string>
     <string name="backup_include_chats_sub">Save your chat history and completed tool results.</string>
     <string name="backup_include_images">Image attachments</string>
-    <string name="backup_include_images_sub">Include images from the selected conversations.</string>
+    <string name="backup_include_images_sub">Include user attachments and locally generated assistant images.</string>
     <string name="backup_include_keys">API keys</string>
     <string name="backup_include_keys_sub">Include provider credentials, encrypted with your backup password.</string>
     <string name="backup_export_button">Create backup</string>
@@ -506,4 +506,11 @@
     <string name="chat_delete">Delete conversation</string>
     <string name="chat_delete_title">Delete this conversation?</string>
     <string name="chat_delete_message">“%1$s” and its messages will be permanently deleted.</string>
+    <string name="backup_image_omitted">[Local image not included in backup]</string>
+    <string name="chat_share_transcript">Share transcript</string>
+    <string name="chat_transcript_user">You:</string>
+    <string name="chat_transcript_assistant">Assistant:</string>
+    <string name="chat_transcript_image">[Local image omitted from text transcript]</string>
+    <string name="chat_rename_failed">Could not rename this conversation. Try again.</string>
+    <string name="chat_transcript_too_long">This conversation is too long to share as text. Create an encrypted backup instead.</string>
 </resources>

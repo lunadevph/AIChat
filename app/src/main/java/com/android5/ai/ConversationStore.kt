@@ -201,12 +201,16 @@ class ConversationStore(context: Context) {
     fun renameConversation(id: String, title: String): Boolean {
         ConversationIds.requireValid(id)
         if (!indexDb.exists() || title.isBlank()) return false
-        val index = SQLiteDatabase.openDatabase(indexDb.path, null, SQLiteDatabase.OPEN_READWRITE)
         return try {
-            val values = android.content.ContentValues().apply { put("title", title) }
-            index.update("conversations", values, "id = ?", arrayOf(id)) == 1
-        } finally {
-            index.close()
+            val index = SQLiteDatabase.openDatabase(indexDb.path, null, SQLiteDatabase.OPEN_READWRITE)
+            try {
+                val values = android.content.ContentValues().apply { put("title", title) }
+                index.update("conversations", values, "id = ?", arrayOf(id)) == 1
+            } finally {
+                index.close()
+            }
+        } catch (_: SQLiteException) {
+            false
         }
     }
 

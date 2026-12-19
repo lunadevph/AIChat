@@ -48,6 +48,93 @@ class FeatureRegressionTest {
         } finally { store.deleteConversation(chat.id) }
     }
 
+    @Test fun draftsAreLocalPerConversationAndCanBeCleared() {
+        val first = UUID.randomUUID().toString()
+        val second = UUID.randomUUID().toString()
+        val drafts = DraftStore(context)
+        try {
+            drafts.write(first, "First unfinished prompt")
+            drafts.write(second, "Second unfinished prompt")
+            val reopened = DraftStore(context)
+            assertEquals("First unfinished prompt", reopened.read(first))
+            assertEquals("Second unfinished prompt", reopened.read(second))
+            reopened.write(first, "")
+            assertNull(DraftStore(context).read(first))
+            assertEquals("Second unfinished prompt", DraftStore(context).read(second))
+        } finally {
+            drafts.write(first, "")
+            drafts.write(second, "")
+        }
+    }
+
+    @Test fun encryptedBackupRestoresAssistantImageAndMcpSettings() {
+        val store = ConversationStore(context)
+        org.junit.Assume.assumeTrue("Use a fresh emulator for backup tests", store.listConversations().isEmpty())
+        val settings = SettingsManager(context)
+        val oldEndpoints = settings.mcpEndpoints
+        val png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a6t0AAAAASUVORK5CYII="
+        val assistantDir = File(context.filesDir, ReplyImages.DIRECTORY)
+        val content = ReplyImages.materialize("![Fixture](data:image/png;base64,$png)", assistantDir)
+        val reference = ReplyImages.backupReferences(content, assistantDir).values.single()
+        val remote = "![Remote](https://example.invalid/image.png)"
+        val chat = Conversation(title = "Assistant image backup", messages = listOf(
+            Message(role = "assistant", content = "$content\n\n$remote")
+        ))
+        val password = "test-only-password".toCharArray()
+        val file = File.createTempFile("assistant-backup", ".bin", context.cacheDir)
+        val uri = Uri.fromFile(file)
+        val endpoint = "https://example.invalid/mcp"
+        try {
+            settings.mcpEndpoints = listOf(endpoint)
+            store.saveConversation(chat)
+            assertTrue(BackupManager.export(context, uri, password, BackupManager.ExportOptions(true, true, false)))
+            assertTrue(reference.delete())
+            store.deleteConversation(chat.id)
+            settings.mcpEndpoints = emptyList()
+            assertTrue(BackupManager.import(context, uri, password))
+            val restored = requireNotNull(store.loadConversation(chat.id)).messages.single()
+            val restoredFile = ReplyImages.backupReferences(restored.content, assistantDir).values.single()
+            assertTrue(restored.content.contains(remote))
+            assertArrayEquals(android.util.Base64.decode(png, android.util.Base64.DEFAULT), restoredFile.readBytes())
+            assertEquals(listOf(endpoint), settings.mcpEndpoints)
+
+            // Image-free backups keep the rest of the reply, never the stale file path.
+            assertTrue(BackupManager.export(context, uri, password, BackupManager.ExportOptions(true, false, false)))
+            store.deleteConversation(chat.id)
+            assertTrue(BackupManager.import(context, uri, password))
+            val withoutImage = requireNotNull(store.loadConversation(chat.id)).messages.single().content
+            assertFalse(withoutImage.contains("file://"))
+            assertTrue(withoutImage.contains(remote))
+            assertTrue(withoutImage.contains(context.getString(R.string.backup_image_omitted)))
+        } finally {
+            store.deleteConversation(chat.id)
+            settings.mcpEndpoints = oldEndpoints
+            reference.delete()
+            file.delete()
+            password.fill('\u0000')
+        }
+    }
+
+    @Test fun assistantImageBackupRejectsExternalPathsAndCorruptContent() {
+        val dir = File(context.cacheDir, "reply-backup-test-" + UUID.randomUUID()).apply { mkdirs() }
+        val outside = File.createTempFile("not-an-assistant-image", ".png", context.cacheDir)
+        try {
+            outside.writeBytes(byteArrayOf(1, 2, 3))
+            assertTrue(ReplyImages.backupReferences("![](${Uri.fromFile(outside)})", dir).isEmpty())
+            val forged = "file:///backup/" + "0".repeat(64) + ".png"
+            try {
+                ReplyImages.restoreBackupImage(forged, byteArrayOf(1, 2, 3), dir)
+                fail("Accepted corrupt assistant image")
+            } catch (_: IllegalArgumentException) { }
+            assertTrue(dir.listFiles()!!.isEmpty())
+            val original = "![Old]($forged)"
+            assertEquals("omitted", ReplyImages.remapBackupImages(original, emptyMap(), "omitted"))
+        } finally {
+            outside.delete()
+            dir.deleteRecursively()
+        }
+    }
+
     @Test fun embeddedAssistantImageIsStoredOnce() {
         val dir = File(context.cacheDir, "test-images-" + UUID.randomUUID())
         val png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a6t0AAAAASUVORK5CYII="

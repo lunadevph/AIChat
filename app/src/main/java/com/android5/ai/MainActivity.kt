@@ -165,6 +165,7 @@ fun ChatScreen(
     var conversationSearch by rememberSaveable { mutableStateOf("") }
     var renameId by rememberSaveable { mutableStateOf<String?>(null) }
     var renameTitle by rememberSaveable { mutableStateOf("") }
+    var renameFailed by remember { mutableStateOf(false) }
     var deleteId by rememberSaveable { mutableStateOf<String?>(null) }
     var followLatest by rememberSaveable(conversationId) { mutableStateOf(true) }
 
@@ -313,7 +314,7 @@ fun ChatScreen(
                     Spacer(Modifier.height(10.dp))
                     val matchingChats = viewModel.conversations.filter {
                         it.title.contains(conversationSearch.trim(), ignoreCase = true)
-                    }
+                    }.sortedByDescending { it.lastUpdated }
                     if (matchingChats.isEmpty()) {
                         Text(stringResource(R.string.chat_no_matches),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -426,6 +427,36 @@ fun ChatScreen(
                                                     expanded = false
                                                     renameId = conv.id
                                                     renameTitle = conv.title
+                                                    renameFailed = false
+                                                }
+                                            )
+                                            DropdownMenuItem(
+                                                text = { Text(stringResource(R.string.chat_share_transcript)) },
+                                                leadingIcon = { Icon(Icons.Rounded.Share, null) },
+                                                enabled = !selected || !viewModel.isLoading,
+                                                onClick = {
+                                                    expanded = false
+                                                    viewModel.transcriptFor(conv.id)?.let { transcript ->
+                                                        val shareText = ConversationTranscript.format(
+                                                            transcript,
+                                                            resources.getString(R.string.chat_transcript_user),
+                                                            resources.getString(R.string.chat_transcript_assistant),
+                                                            resources.getString(R.string.chat_transcript_image)
+                                                        )
+                                                        // Android's Binder has a size limit. Do not truncate
+                                                        // the transcript or crash on an exceptionally long chat.
+                                                        if (shareText.length > 100_000) {
+                                                            android.widget.Toast.makeText(context,
+                                                                R.string.chat_transcript_too_long,
+                                                                android.widget.Toast.LENGTH_LONG).show()
+                                                        } else {
+                                                            val intent = Intent(Intent.ACTION_SEND).apply {
+                                                                type = "text/plain"
+                                                                putExtra(Intent.EXTRA_TEXT, shareText)
+                                                            }
+                                                            context.startActivity(Intent.createChooser(intent, null))
+                                                        }
+                                                    }
                                                 }
                                             )
                                             DropdownMenuItem(
@@ -453,16 +484,22 @@ fun ChatScreen(
                 text = {
                     OutlinedTextField(
                         value = renameTitle,
-                        onValueChange = { renameTitle = it.take(120) },
+                        onValueChange = { renameTitle = it.take(120); renameFailed = false },
                         modifier = Modifier.testTag("conversation-rename"),
+                        isError = renameFailed,
+                        supportingText = if (renameFailed) {
+                            { Text(stringResource(R.string.chat_rename_failed)) }
+                        } else null,
                         singleLine = true,
                         label = { Text(stringResource(R.string.chat_name)) },
                         shape = MaterialTheme.shapes.medium
                     )
                 },
                 confirmButton = {
-                    Button(onClick = { if (viewModel.renameConversation(id, renameTitle)) renameId = null },
-                        enabled = renameTitle.isNotBlank()) { Text(stringResource(R.string.chat_save)) }
+                    Button(onClick = {
+                        if (viewModel.renameConversation(id, renameTitle)) renameId = null
+                        else renameFailed = true
+                    }, enabled = renameTitle.isNotBlank()) { Text(stringResource(R.string.chat_save)) }
                 },
                 dismissButton = { TextButton(onClick = { renameId = null }) {
                     Text(stringResource(R.string.btn_cancel))

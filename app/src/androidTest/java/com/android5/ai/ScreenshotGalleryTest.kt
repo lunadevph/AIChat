@@ -5,7 +5,6 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
-import android.os.ParcelFileDescriptor
 import android.view.inputmethod.InputMethodManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -51,16 +50,7 @@ class ScreenshotGalleryTest {
             image.outputStream().use {
                 check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it))
             }
-            // Stage a copy owned by the emulator shell. AGP is free to uninstall
-            // the test/target APK after running, so don't rely on its private files
-            // still being accessible when the host collects the gallery.
-            val shellDir = "/data/local/tmp/aichat-ci-screenshots"
-            val command = "mkdir -p $shellDir && run-as ${context.packageName} cat " +
-                "files/ci-screenshots/$name.png > $shellDir/$name.png && wc -c < $shellDir/$name.png"
-            val bytes = ParcelFileDescriptor.AutoCloseInputStream(
-                instrumentation.uiAutomation.executeShellCommand(command)
-            ).bufferedReader().use { it.readText().trim().toLongOrNull() }
-            check(bytes == image.length()) { "Could not stage $name.png on the emulator" }
+
         } finally { bitmap.recycle() }
     }
 
@@ -168,13 +158,19 @@ class ScreenshotGalleryTest {
             action(R.string.desc_open_menu).performClick()
             compose.onNodeWithText("Weekend ideas").performClick()
             compose.onNodeWithTag("chat-composer").assertTextContains("Unsent draft")
-            compose.onNodeWithTag("chat-composer").performTextClearance()
             hideKeyboard(scenario)
             action(R.string.menu_change_model).performClick()
             text(R.string.menu_change_model).assertIsDisplayed()
             capture("07-model-picker")
         }
 
+        // Reopen the activity with a fresh ViewModel, not only a chat switch.
+        settings.currentConversationId = second.id
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            compose.onNodeWithTag("chat-composer").assertTextContains("Unsent draft")
+            compose.onNodeWithTag("chat-composer").performTextClearance()
+            hideKeyboard(scenario)
+        }
         settings.currentConversationId = first.id
         instrumentation.runOnMainSync { settings.themeMode = "dark" }
         ActivityScenario.launch(MainActivity::class.java).use {

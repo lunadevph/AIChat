@@ -40,7 +40,8 @@ object BackupManager {
         val selectedProvider: String? = null,
         val selectedModel: String? = null,
         val bubbleStyle: String = "tonal",
-        val updateChannel: String? = null
+        val updateChannel: String? = null,
+        val mcpEndpoints: List<String>? = null
     )
 
     data class Backup(
@@ -49,7 +50,9 @@ object BackupManager {
         val conversations: List<Conversation> = emptyList(),
         val settings: BackupSettings = BackupSettings(),
         val apiKeys: Map<String, String?> = emptyMap(),
-        val images: Map<String, String> = emptyMap()
+        val images: Map<String, String> = emptyMap(),
+        // Nullable because Gson leaves fields absent from older v1/v2 backups null.
+        val assistantImages: Map<String, String>? = null
     )
 
     /** Legacy files used a public certificate hash; never use this for new exports. */
@@ -89,22 +92,56 @@ object BackupManager {
                 selectedProvider = sm.selectedProvider,
                 selectedModel = sm.selectedModel,
                 bubbleStyle = sm.bubbleStyle,
-                updateChannel = sm.updateChannel
+                updateChannel = sm.updateChannel,
+                mcpEndpoints = sm.mcpEndpoints
             )
             val apiKeys = if (options.apiKeys) (Providers.ALL.map { it.name } + sm.customProviders.map { it.name })
                 .associateWith { sm.getApiKey(it) } else emptyMap()
+            // Check the binary budget before allocating base64 strings. The
+            // serialized JSON/encryption remain subject to MAX_BACKUP_BYTES.
+            var rawBytes = 0L
+            fun encodeImage(file: java.io.File): String {
+                val size = file.length()
+                require(file.isFile && size in 1..(25L * 1024 * 1024))
+                rawBytes += size
+                require(rawBytes <= 40L * 1024 * 1024) { "Backup image budget exceeded" }
+                val data = file.readBytes()
+                require(data.size.toLong() == size)
+                return android.util.Base64.encodeToString(data, android.util.Base64.NO_WRAP)
+            }
             val images = if (options.images) convs.flatMap { it.messages }.mapNotNull { it.localImageUrl }.distinct()
                 .associateWith { path ->
                     val file = java.io.File(path).canonicalFile
                     require(file.parentFile == context.filesDir.canonicalFile && file.name.startsWith("img_"))
-                    android.util.Base64.encodeToString(file.readBytes(), android.util.Base64.NO_WRAP)
+                    encodeImage(file)
                 } else emptyMap()
+            val assistantDir = java.io.File(context.filesDir, ReplyImages.DIRECTORY)
+            val assistantRefs = if (options.images) convs.flatMap { it.messages }
+                .filter { it.role == "assistant" }
+                .flatMap { ReplyImages.backupReferences(it.content, assistantDir).entries }
+                .associate { (url, file) -> url to file } else emptyMap()
+            val assistantImages = assistantRefs.mapValues { (_, file) -> encodeImage(file) }
+            // Omitted or invalid local image links are replaced in the portable
+            // transcript, so a broken path from this device cannot leak across.
+            val omitted = context.getString(R.string.backup_image_omitted)
+            val retainedAssistantLinks = assistantRefs.keys.associateWith { it }
+            val exportedConversations = convs.map { conv ->
+                conv.copy(messages = conv.messages.map { msg ->
+                    msg.copy(
+                        localImageUrl = msg.localImageUrl?.takeIf { it in images },
+                        content = if (msg.role == "assistant")
+                            ReplyImages.remapBackupImages(msg.content, retainedAssistantLinks, omitted)
+                        else msg.content
+                    )
+                })
+            }
             val backup = Backup(
                 createdAt = AppClock.utcTimestamp(),
-                conversations = convs,
+                conversations = exportedConversations,
                 settings = settings,
                 apiKeys = apiKeys,
-                images = images
+                images = images,
+                assistantImages = assistantImages
             )
             val json = gson.toJson(backup)
             require(json.toByteArray(Charsets.UTF_8).size <= MAX_BACKUP_BYTES - 128)
@@ -170,9 +207,22 @@ object BackupManager {
                 require(data.size <= 25 * 1024 * 1024)
                 java.io.File(context.filesDir, "img_${java.util.UUID.randomUUID()}.jpg").apply { writeBytes(data) }.absolutePath
             }
+            val assistantDir = java.io.File(context.filesDir, ReplyImages.DIRECTORY)
+            val restoredAssistantImages = backup.assistantImages.orEmpty().mapValues { (source, encoded) ->
+                val data = android.util.Base64.decode(encoded, android.util.Base64.NO_WRAP)
+                require(data.size <= 25 * 1024 * 1024)
+                ReplyImages.restoreBackupImage(source, data, assistantDir)
+            }
+            val omitted = context.getString(R.string.backup_image_omitted)
             backup.conversations.forEach { conv ->
                 store.saveConversation(conv.copy(messages = conv.messages.map { msg ->
-                    msg.copy(localImageUrl = restoredImages[msg.localImageUrl], isStreaming = false)
+                    msg.copy(
+                        content = if (msg.role == "assistant")
+                            ReplyImages.remapBackupImages(msg.content, restoredAssistantImages, omitted)
+                        else msg.content,
+                        localImageUrl = restoredImages[msg.localImageUrl],
+                        isStreaming = false
+                    )
                 }))
             }
             val sm = SettingsManager(context)
@@ -195,6 +245,7 @@ object BackupManager {
             s.disabledTools?.let { sm.disabledTools = it }
             sm.showToolOutput = s.showToolOutput
             sm.customProviders = s.customProviders
+            s.mcpEndpoints?.let { sm.mcpEndpoints = it }
             backup.apiKeys.forEach { (p, k) -> if (!k.isNullOrBlank()) check(sm.setApiKey(p, k)) }
             val provider = s.selectedProvider?.takeIf { sm.hasApiKey(it) }
                 ?: backup.apiKeys.entries.firstOrNull { !it.value.isNullOrBlank() }?.key

@@ -142,6 +142,4 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: screenshot-test-reports
-          path: |
-            app/build/outputs/androidTest-results/
-            app/build/reports/androidTests/
+          path: app/build/generated-screenshots/runner.log

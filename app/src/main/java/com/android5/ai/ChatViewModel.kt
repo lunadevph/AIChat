@@ -104,13 +104,14 @@ class ChatViewModel(application: Application, private val settingsManager: Setti
     val conversations = mutableStateListOf<Conversation>()
     var currentConversation by mutableStateOf<Conversation?>(null)
     
-    // Keep drafts per conversation in this ViewModel, including across activity
-    // recreation. Never write unsent text into the chat history or backups.
+    // Restored lazily as chats are opened, never included in portable backups.
+    private val draftStore = DraftStore(context)
     private val drafts = mutableStateMapOf<String, String>()
     fun draftFor(id: String?): String = id?.let { drafts[it] }.orEmpty()
     fun updateDraft(id: String?, text: String) {
         if (id != null) {
             if (text.isEmpty()) drafts.remove(id) else drafts[id] = text
+            draftStore.write(id, text)
         }
     }
 
@@ -172,6 +173,9 @@ class ChatViewModel(application: Application, private val settingsManager: Setti
         if (index != -1) conversations[index] = full
         currentConversation = full
         settingsManager.currentConversationId = full.id
+        if (!drafts.containsKey(full.id)) {
+            draftStore.read(full.id)?.let { drafts[full.id] = it }
+        }
         messages.clear()
         messages.addAll(full.messages)
         // An image picked for one chat must not leak into another.
@@ -184,6 +188,11 @@ class ChatViewModel(application: Application, private val settingsManager: Setti
         selectConversation(newConv)
         saveConversations()
     }
+
+    /** Return a full transcript without navigating away from the current chat. */
+    fun transcriptFor(id: String): Conversation? =
+        currentConversation?.takeIf { it.id == id }?.copy(messages = messages.toList())
+            ?: conversationStore.loadConversation(id)
 
     fun renameConversation(id: String, title: String): Boolean {
         val clean = title.trim().take(120)
@@ -204,6 +213,7 @@ class ChatViewModel(application: Application, private val settingsManager: Setti
             msg.localImageUrl?.let { path -> File(path).takeIf { it.exists() }?.delete() }
         }
         drafts.remove(conversation.id)
+        draftStore.write(conversation.id, "")
         conversations.removeAll { it.id == conversation.id }
         conversationStore.deleteConversation(conversation.id)
         if (currentConversation?.id == conversation.id) {
@@ -316,6 +326,7 @@ class ChatViewModel(application: Application, private val settingsManager: Setti
         )
         messages.add(userMessage)
         updateCurrentConversation()
+        updateDraft(currentConversation?.id, "")
 
         selectedImageUri = null
         runCompletion()
@@ -1002,7 +1013,7 @@ class ChatViewModel(application: Application, private val settingsManager: Setti
             it.imageUrl?.url?.let(ReplyImages::markdown).orEmpty()
         }
         return if (text.contains("data:image/", ignoreCase = true))
-            ReplyImages.materialize(text, File(context.filesDir, "reply-images")) else text
+            ReplyImages.materialize(text, File(context.filesDir, ReplyImages.DIRECTORY)) else text
     }
 
     private suspend fun appendOpenAiResponse(response: ChatResponse): ToolReply? {
