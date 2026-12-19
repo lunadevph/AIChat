@@ -206,6 +206,14 @@ class ChatViewModel(application: Application, private val settingsManager: Setti
         return true
     }
 
+    fun setConversationPinned(id: String, pinned: Boolean): Boolean {
+        val index = conversations.indexOfFirst { it.id == id }
+        if (index == -1 || !conversationStore.setPinned(id, pinned)) return false
+        conversations[index] = conversations[index].copy(pinned = pinned)
+        if (currentConversation?.id == id) currentConversation = currentConversation?.copy(pinned = pinned)
+        return true
+    }
+
     fun deleteConversation(conversation: Conversation) {
         if (currentConversation?.id == conversation.id) stopGeneration()
         val full = conversationStore.loadConversation(conversation.id)

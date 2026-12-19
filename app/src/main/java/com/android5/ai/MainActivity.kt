@@ -81,6 +81,9 @@ import com.mikepenz.markdown.m3.Markdown
 import com.mikepenz.markdown.m3.markdownColor
 import com.mikepenz.markdown.m3.markdownTypography
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.CancellationException
 
 class MainActivity : ComponentActivity() {
     private lateinit var viewModel: ChatViewModel
@@ -167,6 +170,7 @@ fun ChatScreen(
     var renameTitle by rememberSaveable { mutableStateOf("") }
     var renameFailed by remember { mutableStateOf(false) }
     var deleteId by rememberSaveable { mutableStateOf<String?>(null) }
+    var exportId by rememberSaveable { mutableStateOf<String?>(null) }
     var followLatest by rememberSaveable(conversationId) { mutableStateOf(true) }
 
     val listState = rememberLazyListState()
@@ -190,6 +194,38 @@ fun ChatScreen(
         contract = ActivityResultContracts.GetContent()
     ) { uri: Uri? ->
         if (uri != null) viewModel.selectedImageUri = uri
+    }
+
+    val transcriptExporter = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("text/markdown")
+    ) { uri ->
+        val id = exportId
+        exportId = null
+        if (uri != null && id != null) {
+            scope.launch {
+                val saved = try {
+                    val conversation = viewModel.transcriptFor(id)
+                    if (conversation == null) false else withContext(Dispatchers.IO) {
+                        val text = ConversationTranscript.format(
+                            conversation,
+                            resources.getString(R.string.chat_transcript_user),
+                            resources.getString(R.string.chat_transcript_assistant),
+                            resources.getString(R.string.chat_transcript_image)
+                        )
+                        context.contentResolver.openOutputStream(uri, "wt")?.bufferedWriter(Charsets.UTF_8)?.use {
+                            it.write(text)
+                        } != null
+                    }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    false
+                }
+                android.widget.Toast.makeText(context,
+                    if (saved) R.string.chat_export_success else R.string.chat_export_failed,
+                    android.widget.Toast.LENGTH_LONG).show()
+            }
+        }
     }
 
     // Only user scrolling changes follow mode. Growing content or an opening
@@ -314,7 +350,7 @@ fun ChatScreen(
                     Spacer(Modifier.height(10.dp))
                     val matchingChats = viewModel.conversations.filter {
                         it.title.contains(conversationSearch.trim(), ignoreCase = true)
-                    }.sortedByDescending { it.lastUpdated }
+                    }.sortedWith(compareByDescending<Conversation> { it.pinned }.thenByDescending { it.lastUpdated }.thenBy { it.id })
                     if (matchingChats.isEmpty()) {
                         Text(stringResource(R.string.chat_no_matches),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -378,10 +414,8 @@ fun ChatScreen(
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Icon(
-                                        Icons.Rounded.ChatBubbleOutline,
-                                        // Decorative: every row is a chat, and the row
-                                        // itself announces its title and selected state.
-                                        contentDescription = null,
+                                        if (conv.pinned) Icons.Rounded.PushPin else Icons.Rounded.ChatBubbleOutline,
+                                        contentDescription = if (conv.pinned) stringResource(R.string.chat_pinned) else null,
                                         Modifier.size(20.dp),
                                         tint =
                                             if (selected) {
@@ -421,6 +455,17 @@ fun ChatScreen(
                                         }
                                         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
                                             DropdownMenuItem(
+                                                text = { Text(stringResource(if (conv.pinned) R.string.chat_unpin else R.string.chat_pin)) },
+                                                leadingIcon = { Icon(Icons.Rounded.PushPin, null) },
+                                                onClick = {
+                                                    expanded = false
+                                                    if (!viewModel.setConversationPinned(conv.id, !conv.pinned)) {
+                                                        android.widget.Toast.makeText(context, R.string.chat_pin_failed,
+                                                            android.widget.Toast.LENGTH_SHORT).show()
+                                                    }
+                                                }
+                                            )
+                                            DropdownMenuItem(
                                                 text = { Text(stringResource(R.string.chat_rename)) },
                                                 leadingIcon = { Icon(Icons.Rounded.Edit, null) },
                                                 onClick = {
@@ -456,6 +501,22 @@ fun ChatScreen(
                                                             }
                                                             context.startActivity(Intent.createChooser(intent, null))
                                                         }
+                                                    }
+                                                }
+                                            )
+                                            DropdownMenuItem(
+                                                text = { Text(stringResource(R.string.chat_export_markdown)) },
+                                                leadingIcon = { Icon(Icons.Rounded.SaveAlt, null) },
+                                                enabled = (!selected || !viewModel.isLoading) && exportId == null,
+                                                onClick = {
+                                                    expanded = false
+                                                    exportId = conv.id
+                                                    try {
+                                                        transcriptExporter.launch("AIChat-transcript.md")
+                                                    } catch (_: Exception) {
+                                                        exportId = null
+                                                        android.widget.Toast.makeText(context, R.string.chat_export_failed,
+                                                            android.widget.Toast.LENGTH_LONG).show()
                                                     }
                                                 }
                                             )

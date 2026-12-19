@@ -41,7 +41,8 @@ object BackupManager {
         val selectedModel: String? = null,
         val bubbleStyle: String = "tonal",
         val updateChannel: String? = null,
-        val mcpEndpoints: List<String>? = null
+        val mcpEndpoints: List<String>? = null,
+        val favoriteModels: Set<String>? = null
     )
 
     data class Backup(
@@ -93,7 +94,8 @@ object BackupManager {
                 selectedModel = sm.selectedModel,
                 bubbleStyle = sm.bubbleStyle,
                 updateChannel = sm.updateChannel,
-                mcpEndpoints = sm.mcpEndpoints
+                mcpEndpoints = sm.mcpEndpoints,
+                favoriteModels = sm.favoriteModels
             )
             val apiKeys = if (options.apiKeys) (Providers.ALL.map { it.name } + sm.customProviders.map { it.name })
                 .associateWith { sm.getApiKey(it) } else emptyMap()
@@ -246,6 +248,7 @@ object BackupManager {
             sm.showToolOutput = s.showToolOutput
             sm.customProviders = s.customProviders
             s.mcpEndpoints?.let { sm.mcpEndpoints = it }
+            s.favoriteModels?.let { sm.favoriteModels = it }
             backup.apiKeys.forEach { (p, k) -> if (!k.isNullOrBlank()) check(sm.setApiKey(p, k)) }
             val provider = s.selectedProvider?.takeIf { sm.hasApiKey(it) }
                 ?: backup.apiKeys.entries.firstOrNull { !it.value.isNullOrBlank() }?.key

@@ -22,12 +22,9 @@ class ConversationStore(context: Context) {
         val result = mutableListOf<Conversation>()
         val db = SQLiteDatabase.openOrCreateDatabase(indexDb, null)
         try {
-            db.execSQL(
-                "CREATE TABLE IF NOT EXISTS conversations (" +
-                    "id TEXT PRIMARY KEY, title TEXT, last_updated INTEGER NOT NULL)"
-            )
+            ensureIndexColumns(db)
             val cursor = db.rawQuery(
-                "SELECT id, title, last_updated FROM conversations ORDER BY last_updated DESC",
+                "SELECT id, title, last_updated, pinned FROM conversations ORDER BY pinned DESC, last_updated DESC, id",
                 null
             )
             cursor.use {
@@ -39,7 +36,8 @@ class ConversationStore(context: Context) {
                         Conversation(
                             id = it.getString(idIdx),
                             title = it.getString(titleIdx),
-                            lastUpdated = it.getLong(updatedIdx)
+                            lastUpdated = it.getLong(updatedIdx),
+                            pinned = it.getInt(it.getColumnIndexOrThrow("pinned")) == 1
                         )
                     )
                 }
@@ -56,12 +54,9 @@ class ConversationStore(context: Context) {
         val index = SQLiteDatabase.openOrCreateDatabase(indexDb, null)
         var meta: Conversation? = null
         try {
-            index.execSQL(
-                "CREATE TABLE IF NOT EXISTS conversations (" +
-                    "id TEXT PRIMARY KEY, title TEXT, last_updated INTEGER NOT NULL)"
-            )
+            ensureIndexColumns(index)
             val cursor = index.rawQuery(
-                "SELECT id, title, last_updated FROM conversations WHERE id = ?",
+                "SELECT id, title, last_updated, pinned FROM conversations WHERE id = ?",
                 arrayOf(id)
             )
             cursor.use {
@@ -69,7 +64,8 @@ class ConversationStore(context: Context) {
                     meta = Conversation(
                         id = it.getString(it.getColumnIndexOrThrow("id")),
                         title = it.getString(it.getColumnIndexOrThrow("title")),
-                        lastUpdated = it.getLong(it.getColumnIndexOrThrow("last_updated"))
+                        lastUpdated = it.getLong(it.getColumnIndexOrThrow("last_updated")),
+                        pinned = it.getInt(it.getColumnIndexOrThrow("pinned")) == 1
                     )
                 }
             }
@@ -184,13 +180,10 @@ class ConversationStore(context: Context) {
         // Index row
         val index = SQLiteDatabase.openOrCreateDatabase(indexDb, null)
         try {
+            ensureIndexColumns(index)
             index.execSQL(
-                "CREATE TABLE IF NOT EXISTS conversations (" +
-                    "id TEXT PRIMARY KEY, title TEXT, last_updated INTEGER NOT NULL)"
-            )
-            index.execSQL(
-                "INSERT OR REPLACE INTO conversations (id, title, last_updated) VALUES (?, ?, ?)",
-                arrayOf<Any?>(conversation.id, conversation.title, conversation.lastUpdated)
+                "INSERT OR REPLACE INTO conversations (id, title, last_updated, pinned) VALUES (?, ?, ?, ?)",
+                arrayOf<Any?>(conversation.id, conversation.title, conversation.lastUpdated, if (conversation.pinned) 1 else 0)
             )
         } finally {
             index.close()
@@ -211,6 +204,42 @@ class ConversationStore(context: Context) {
             }
         } catch (_: SQLiteException) {
             false
+        }
+    }
+
+    /** Pinning changes only index metadata; it does not rewrite the messages. */
+    fun setPinned(id: String, pinned: Boolean): Boolean {
+        ConversationIds.requireValid(id)
+        if (!indexDb.exists()) return false
+        return try {
+            val index = SQLiteDatabase.openDatabase(indexDb.path, null, SQLiteDatabase.OPEN_READWRITE)
+            try {
+                ensureIndexColumns(index)
+                val values = android.content.ContentValues().apply { put("pinned", if (pinned) 1 else 0) }
+                index.update("conversations", values, "id = ?", arrayOf(id)) == 1
+            } finally {
+                index.close()
+            }
+        } catch (_: SQLiteException) {
+            false
+        }
+    }
+
+    private fun ensureIndexColumns(db: SQLiteDatabase) {
+        db.beginTransaction()
+        try {
+            db.execSQL("CREATE TABLE IF NOT EXISTS conversations (" +
+                "id TEXT PRIMARY KEY, title TEXT, last_updated INTEGER NOT NULL, pinned INTEGER NOT NULL DEFAULT 0)")
+            val hasPinned = db.rawQuery("PRAGMA table_info(conversations)", null).use { cursor ->
+                val name = cursor.getColumnIndexOrThrow("name")
+                var found = false
+                while (cursor.moveToNext()) if (cursor.getString(name) == "pinned") found = true
+                found
+            }
+            if (!hasPinned) db.execSQL("ALTER TABLE conversations ADD COLUMN pinned INTEGER NOT NULL DEFAULT 0")
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
         }
     }
 

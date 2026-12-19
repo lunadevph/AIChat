@@ -48,6 +48,68 @@ class FeatureRegressionTest {
         } finally { store.deleteConversation(chat.id) }
     }
 
+    @Test fun oldConversationIndexMigratesWithoutLosingMetadata() {
+        val dir = File(context.cacheDir, "legacy-index-${UUID.randomUUID()}")
+        val chatsDir = File(dir, "chats").apply { mkdirs() }
+        val legacy = File(chatsDir, "index.db")
+        val id = UUID.randomUUID().toString()
+        val isolated = object : android.content.ContextWrapper(context) {
+            override fun getFilesDir(): File = dir
+        }
+        try {
+            android.database.sqlite.SQLiteDatabase.openOrCreateDatabase(legacy, null).use { db ->
+                db.execSQL("CREATE TABLE conversations (id TEXT PRIMARY KEY, title TEXT, last_updated INTEGER NOT NULL)")
+                db.execSQL("INSERT INTO conversations VALUES (?, ?, ?)", arrayOf(id, "Legacy chat", 42L))
+            }
+            val store = ConversationStore(isolated)
+            val migrated = requireNotNull(store.loadConversation(id))
+            assertEquals("Legacy chat", migrated.title)
+            assertEquals(42L, migrated.lastUpdated)
+            assertFalse(migrated.pinned)
+            assertTrue(store.setPinned(id, true))
+            assertTrue(requireNotNull(store.loadConversation(id)).pinned)
+        } finally { dir.deleteRecursively() }
+    }
+
+    @Test fun pinningPersistsOrdersAndPreservesMessages() {
+        val store = ConversationStore(context)
+        val older = Conversation(title = "Favorite", lastUpdated = 1L,
+            messages = listOf(Message(role = "user", content = "Keep this")))
+        val newer = Conversation(title = "Recent", lastUpdated = 2L)
+        try {
+            store.saveConversation(older)
+            store.saveConversation(newer)
+            assertTrue(store.setPinned(older.id, true))
+            val reopened = ConversationStore(context)
+            val restored = requireNotNull(reopened.loadConversation(older.id))
+            assertTrue(restored.pinned)
+            assertEquals(older.messages, restored.messages)
+            assertEquals(1L, restored.lastUpdated)
+            assertEquals(listOf(older.id, newer.id), reopened.listConversations()
+                .filter { it.id == older.id || it.id == newer.id }.map { it.id })
+            reopened.saveConversation(restored.copy(title = "Updated"))
+            assertTrue(requireNotNull(reopened.loadConversation(older.id)).pinned)
+            assertTrue(reopened.setPinned(older.id, false))
+            assertFalse(requireNotNull(reopened.loadConversation(older.id)).pinned)
+        } finally {
+            store.deleteConversation(older.id)
+            store.deleteConversation(newer.id)
+        }
+    }
+
+    @Test fun modelFavoritesPersistWithoutCrossProviderCollisions() {
+        val settings = SettingsManager(context)
+        val original = settings.favoriteModels
+        try {
+            settings.favoriteModels = ModelFavorites.toggle(emptySet(), "Provider A", "shared/model")
+            val reopened = SettingsManager(context).favoriteModels
+            assertTrue(ModelFavorites.key("Provider A", "shared/model") in reopened)
+            assertFalse(ModelFavorites.key("Provider B", "shared/model") in reopened)
+            settings.favoriteModels = ModelFavorites.toggle(reopened, "Provider A", "shared/model")
+            assertTrue(SettingsManager(context).favoriteModels.isEmpty())
+        } finally { settings.favoriteModels = original }
+    }
+
     @Test fun draftsAreLocalPerConversationAndCanBeCleared() {
         val first = UUID.randomUUID().toString()
         val second = UUID.randomUUID().toString()
@@ -72,12 +134,13 @@ class FeatureRegressionTest {
         org.junit.Assume.assumeTrue("Use a fresh emulator for backup tests", store.listConversations().isEmpty())
         val settings = SettingsManager(context)
         val oldEndpoints = settings.mcpEndpoints
+        val oldFavorites = settings.favoriteModels
         val png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a6t0AAAAASUVORK5CYII="
         val assistantDir = File(context.filesDir, ReplyImages.DIRECTORY)
         val content = ReplyImages.materialize("![Fixture](data:image/png;base64,$png)", assistantDir)
         val reference = ReplyImages.backupReferences(content, assistantDir).values.single()
         val remote = "![Remote](https://example.invalid/image.png)"
-        val chat = Conversation(title = "Assistant image backup", messages = listOf(
+        val chat = Conversation(title = "Assistant image backup", pinned = true, messages = listOf(
             Message(role = "assistant", content = "$content\n\n$remote")
         ))
         val password = "test-only-password".toCharArray()
@@ -86,17 +149,22 @@ class FeatureRegressionTest {
         val endpoint = "https://example.invalid/mcp"
         try {
             settings.mcpEndpoints = listOf(endpoint)
+            val favorite = ModelFavorites.key("Fixture", "test-model")
+            settings.favoriteModels = setOf(favorite)
             store.saveConversation(chat)
             assertTrue(BackupManager.export(context, uri, password, BackupManager.ExportOptions(true, true, false)))
             assertTrue(reference.delete())
             store.deleteConversation(chat.id)
             settings.mcpEndpoints = emptyList()
+            settings.favoriteModels = emptySet()
             assertTrue(BackupManager.import(context, uri, password))
             val restored = requireNotNull(store.loadConversation(chat.id)).messages.single()
             val restoredFile = ReplyImages.backupReferences(restored.content, assistantDir).values.single()
             assertTrue(restored.content.contains(remote))
             assertArrayEquals(android.util.Base64.decode(png, android.util.Base64.DEFAULT), restoredFile.readBytes())
             assertEquals(listOf(endpoint), settings.mcpEndpoints)
+            assertEquals(setOf(favorite), settings.favoriteModels)
+            assertTrue(requireNotNull(store.loadConversation(chat.id)).pinned)
 
             // Image-free backups keep the rest of the reply, never the stale file path.
             assertTrue(BackupManager.export(context, uri, password, BackupManager.ExportOptions(true, false, false)))
@@ -109,6 +177,7 @@ class FeatureRegressionTest {
         } finally {
             store.deleteConversation(chat.id)
             settings.mcpEndpoints = oldEndpoints
+            settings.favoriteModels = oldFavorites
             reference.delete()
             file.delete()
             password.fill('\u0000')

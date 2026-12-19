@@ -136,7 +136,8 @@ data class Conversation(
     val id: String = UUID.randomUUID().toString(),
     val title: String = "New Chat",
     val messages: List<Message> = emptyList(),
-    val lastUpdated: Long = System.currentTimeMillis()
+    val lastUpdated: Long = System.currentTimeMillis(),
+    val pinned: Boolean = false
 )
 
 data class ChatResponse(

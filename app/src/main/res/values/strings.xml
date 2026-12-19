@@ -512,5 +512,15 @@
     <string name="chat_transcript_assistant">Assistant:</string>
     <string name="chat_transcript_image">[Local image omitted from text transcript]</string>
     <string name="chat_rename_failed">Could not rename this conversation. Try again.</string>
-    <string name="chat_transcript_too_long">This conversation is too long to share as text. Create an encrypted backup instead.</string>
+    <string name="chat_transcript_too_long">This conversation is too long to share as text. Save it as a Markdown file instead.</string>
+    <string name="chat_pin">Pin conversation</string>
+    <string name="chat_unpin">Unpin conversation</string>
+    <string name="chat_pinned">Pinned</string>
+    <string name="chat_pin_failed">Could not update the pin. Try again.</string>
+    <string name="chat_export_markdown">Save as Markdown</string>
+    <string name="chat_export_success">Transcript saved.</string>
+    <string name="chat_export_failed">Could not save transcript. Try again.</string>
+    <string name="model_favorites">Favorites</string>
+    <string name="model_add_favorite">Add to favorites</string>
+    <string name="model_remove_favorite">Remove from favorites</string>
 </resources>

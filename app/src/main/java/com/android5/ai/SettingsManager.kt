@@ -123,6 +123,11 @@ class SettingsManager(context: Context) {
         get() = getApiKey(selectedProvider)
         set(value) { setApiKey(selectedProvider, value) }
 
+    // Copy sets: SharedPreferences must not have its returned set mutated.
+    var favoriteModels: Set<String>
+        get() = _prefs!!.getStringSet("favorite_models", emptySet())?.toSet() ?: emptySet()
+        set(value) = _prefs!!.edit().putStringSet("favorite_models", value.toSet()).apply()
+
     var selectedModel: String
         get() = _prefs!!.getString("selected_model", "google/gemini-2.0-flash-lite-preview-02-05:free") ?: "google/gemini-2.0-flash-lite-preview-02-05:free"
         set(value) = _prefs!!.edit().putString("selected_model", value).apply()
