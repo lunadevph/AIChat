@@ -209,7 +209,12 @@ class ScreenshotGalleryTest {
             capture("12-backup")
         }
         ActivityScenario.launch(ToolFilesActivity::class.java).use {
-            text(R.string.title_tool_files).assertIsDisplayed()
+            // The top bar and the page header both say "Tool files". Wait for
+            // the synthetic workspace entry instead of racing asynchronous IO.
+            compose.waitUntil(timeoutMillis = 10_000) {
+                compose.onAllNodesWithText("project-notes.txt").fetchSemanticsNodes().size == 1
+            }
+            compose.onNodeWithText("project-notes.txt").assertIsDisplayed()
             capture("13-tool-files")
         }
         ActivityScenario.launch(DebugActivity::class.java).use {
