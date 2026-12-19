@@ -2,6 +2,14 @@
 
 package com.android5.ai
 
+import com.android5.ai.ui.theme.ThemeSearchField
+import com.android5.ai.ui.theme.LocalMiuixEnabled
+import top.yukonga.miuix.kmp.basic.TextField as MiuixTextField
+import top.yukonga.miuix.kmp.utils.G2RoundedCornerShape
+
+import com.android5.ai.ui.theme.ThemeActionButton
+import com.android5.ai.ui.theme.ThemeTonalButton
+
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -251,10 +259,8 @@ fun ChatScreen(
         drawerState = drawerState,
         drawerContent = {
             ModalDrawerSheet(
-                drawerShape = RoundedCornerShape(
-                    topEnd = 32.dp,
-                    bottomEnd = 32.dp
-                ),
+                drawerShape = if (LocalMiuixEnabled.current) G2RoundedCornerShape(topEnd = 28.dp, bottomEnd = 28.dp)
+                    else RoundedCornerShape(topEnd = 40.dp, bottomEnd = 40.dp),
                 drawerContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
                 drawerTonalElevation = 2.dp,
                 modifier = Modifier.widthIn(max = 320.dp)
@@ -295,7 +301,7 @@ fun ChatScreen(
 
                     Spacer(Modifier.height(12.dp))
 
-                    FilledTonalButton(
+                    ThemeTonalButton(
                         onClick = {
                             // Only start a new chat when the current one actually has
                             // content, so repeated taps do not pile up empties.
@@ -333,14 +339,13 @@ fun ChatScreen(
 
                     Spacer(Modifier.height(8.dp))
 
-                    OutlinedTextField(
+                    ThemeSearchField(
                         value = conversationSearch,
                         onValueChange = { conversationSearch = it },
                         modifier = Modifier.fillMaxWidth().testTag("conversation-search"),
-                        singleLine = true,
                         shape = MaterialTheme.shapes.large,
                         leadingIcon = { Icon(Icons.Rounded.Search, null) },
-                        placeholder = { Text(stringResource(R.string.chat_search_history)) },
+                        placeholder = stringResource(R.string.chat_search_history),
                         trailingIcon = if (conversationSearch.isNotEmpty()) {
                             { IconButton(onClick = { conversationSearch = "" }) {
                                 Icon(Icons.Rounded.Clear, stringResource(R.string.chat_clear_search))
@@ -557,7 +562,7 @@ fun ChatScreen(
                     )
                 },
                 confirmButton = {
-                    Button(onClick = {
+                    ThemeActionButton(onClick = {
                         if (viewModel.renameConversation(id, renameTitle)) renameId = null
                         else renameFailed = true
                     }, enabled = renameTitle.isNotBlank()) { Text(stringResource(R.string.chat_save)) }
@@ -931,7 +936,18 @@ fun ChatScreen(
                                 }
                             }
 
-                            OutlinedTextField(
+                            if (LocalMiuixEnabled.current) {
+                                MiuixTextField(
+                                    value = inputText,
+                                    onValueChange = { viewModel.updateDraft(conversationId, it) },
+                                    modifier = Modifier.fillMaxWidth().testTag("chat-composer").focusRequester(composerFocus),
+                                    label = stringResource(R.string.placeholder_message),
+                                    useLabelAsPlaceholder = true,
+                                    maxLines = 5,
+                                    labelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    backgroundColor = MaterialTheme.colorScheme.surfaceContainerLow
+                                )
+                            } else OutlinedTextField(
                                 value = inputText,
                                 onValueChange = {
                                     viewModel.updateDraft(conversationId, it)

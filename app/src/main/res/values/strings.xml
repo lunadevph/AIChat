@@ -71,8 +71,15 @@
     <string name="theme_old_android">Old Android</string>
     <string name="theme_holo">Holo</string>
     <string name="theme_compact">Compact</string>
-    <string name="theme_dynamic">Dynamic (System)</string>
+    <string name="theme_dynamic">Wallpaper colors (system)</string>
     <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="appearance_design_system">Design system</string>
+    <string name="theme_material_expressive">Material 3 Expressive</string>
+    <string name="theme_material_description">Wallpaper colors, expressive shapes and rounded type.</string>
+    <string name="theme_miuix">Miuix</string>
+    <string name="theme_miuix_description">Native Miuix components, continuous corners and system typography.</string>
+    <string name="theme_miuix_system">Follow system</string>
 
     <string name="setting_show_thinking">Show thinking process</string>
     <string name="setting_show_thinking_sub">Display the AI\'s step-by-step reasoning.</string>
@@ -523,4 +530,18 @@
     <string name="model_favorites">Favorites</string>
     <string name="model_add_favorite">Add to favorites</string>
     <string name="model_remove_favorite">Remove from favorites</string>
+    <string name="file_workspace_root">Workspace</string>
+    <string name="file_device_root">Device storage</string>
+    <string name="file_refresh">Refresh files</string>
+    <string name="file_new_folder">New folder</string>
+    <string name="file_parent">Parent folder</string>
+    <string name="file_rename">Rename</string>
+    <string name="file_name">Name</string>
+    <string name="file_save">Save</string>
+    <string name="file_confirm_delete">Delete item?</string>
+    <string name="file_delete_message">Delete %1$s? Only files and empty folders can be deleted here.</string>
+    <string name="file_folder">Folder</string>
+    <string name="file_folder_summary">%1$d items · %2$s</string>
+    <string name="file_storage_permission">Shared storage access is off. Enable it in Android settings, then refresh.</string>
+    <string name="file_storage_settings">Storage settings</string>
 </resources>

@@ -1,5 +1,7 @@
 package com.android5.ai
 
+import com.android5.ai.ui.theme.ThemeSearchField
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.horizontalScroll
@@ -212,13 +214,11 @@ fun ModelPickerSheet(
 
                 Spacer(Modifier.height(14.dp))
 
-                OutlinedTextField(
+                ThemeSearchField(
                     value = searchQuery,
                     onValueChange = { searchQuery = it },
                     modifier = Modifier.fillMaxWidth(),
-                    placeholder = {
-                        Text(stringResource(R.string.placeholder_search_models))
-                    },
+                    placeholder = stringResource(R.string.placeholder_search_models),
                     leadingIcon = {
                         Icon(
                             Icons.Rounded.Search,
@@ -240,8 +240,7 @@ fun ModelPickerSheet(
                             }
                         }
                     },
-                    shape = MaterialTheme.shapes.medium,
-                    singleLine = true
+                    shape = MaterialTheme.shapes.medium
                 )
 
                 Spacer(Modifier.height(8.dp))

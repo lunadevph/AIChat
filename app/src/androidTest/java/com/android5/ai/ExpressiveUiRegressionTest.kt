@@ -3,6 +3,21 @@ package com.android5.ai
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.Column
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.Modifier
+import com.android5.ai.ui.theme.ThemeSearchField
+import com.android5.ai.ui.theme.ThemeActionButton
+import androidx.compose.material3.Text
+import org.junit.Assert.assertTrue
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.utils.G2RoundedCornerShape
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -29,6 +44,49 @@ class ExpressiveUiRegressionTest {
         }
         compose.onNodeWithText("Test option").assertIsDisplayed().performClick()
         compose.runOnIdle { assertEquals(true, checked.value) }
+    }
+
+    @Test fun nativeMiuixControlsAreInteractiveAndThemeChangesKeepState() {
+        val theme = mutableStateOf("miuix_light")
+        val checked = mutableStateOf(false)
+        val input = mutableStateOf("")
+        var pressed = 0
+        var nativeShape = false
+        var colorMatches = false
+        compose.setContent {
+            AIChatTheme(theme.value) {
+                nativeShape = MaterialTheme.shapes.medium is G2RoundedCornerShape
+                colorMatches = MaterialTheme.colorScheme.background == MiuixTheme.colorScheme.background
+                Column {
+                    SettingsSwitchRow("Test option", "Test description", Icons.Rounded.Settings,
+                        checked.value, { checked.value = it })
+                    ThemeSearchField(input.value, { input.value = it }, "Search",
+                        modifier = Modifier.testTag("theme-search"))
+                    ThemeActionButton(onClick = { pressed++ }) { Text("Test action") }
+                }
+            }
+        }
+        compose.runOnIdle {
+            assertTrue(nativeShape)
+            assertTrue(colorMatches)
+        }
+        compose.onNodeWithText("Test option").assertIsDisplayed().performClick()
+        compose.onNodeWithTag("theme-search").performTextInput("Saved query")
+        compose.onNodeWithText("Test action").performClick()
+        compose.runOnIdle {
+            assertTrue(checked.value)
+            assertEquals(1, pressed)
+            assertEquals("Saved query", input.value)
+            theme.value = "miuix_dark"
+        }
+        compose.onNodeWithTag("theme-search").assertTextContains("Saved query")
+        compose.runOnIdle {
+            assertTrue(nativeShape)
+            assertTrue(colorMatches)
+            theme.value = "light"
+        }
+        compose.onNodeWithTag("theme-search").assertTextContains("Saved query")
+        compose.runOnIdle { assertEquals(false, nativeShape) }
     }
 
     @Test fun crashRecoveryActionsAreReachable() {

@@ -1,0 +1,51 @@
+name: Signed release build (artifact only)
+on:
+  push:
+    branches: [main]
+    paths: ['app/version.properties']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: signed-release-build
+  cancel-in-progress: false
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    environment: release-signing
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Build signed APK
+        shell: bash
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          umask 077
+          export RELEASE_STORE_FILE="$RUNNER_TEMP/release.jks"
+          trap 'rm -f "$RELEASE_STORE_FILE"' EXIT
+          printf '%s' "$KEYSTORE" | base64 -d > "$RELEASE_STORE_FILE"
+          unset KEYSTORE
+          bash gradlew assembleRelease -PnoBump -x UpdateMirrors -x uploadGithubRelease --no-daemon
+      - name: Verify signature
+        run: |
+          set -euo pipefail
+          apk=app/build/outputs/apk/release/app-release.apk
+          signer=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
+          "$signer" verify --print-certs "$apk" | grep -iE 'certificate SHA-256 digest: 91e80ed52d4ae0ccea71ed52f5ffa18f3df7d71a2e62ad99dfe431fd82663902'
+      - name: Upload signed APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: aichat-signed-release-apk
+          path: app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error

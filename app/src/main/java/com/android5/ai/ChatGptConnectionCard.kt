@@ -2,6 +2,8 @@
 
 package com.android5.ai
 
+import com.android5.ai.ui.theme.ThemeActionButton
+
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.layout.*
@@ -65,7 +67,7 @@ internal fun ChatGptConnectionCard(onConnected: (() -> Unit)? = null) {
                     }
                 }
             }
-            Button(shapes = ExpressiveButtonShapes, enabled = !busy, onClick = { auth.signIn(returnTo = returnTarget) }, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
+            ThemeActionButton(shapes = ExpressiveButtonShapes, enabled = !busy, onClick = { auth.signIn(returnTo = returnTarget) }, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
                 Icon(androidx.compose.ui.res.painterResource(R.drawable.ic_provider_openai), null, Modifier.size(20.dp))
                 Spacer(Modifier.width(10.dp))
                 Text(stringResource(if (profiles.isEmpty()) R.string.chatgpt_continue else R.string.chatgpt_add_account))

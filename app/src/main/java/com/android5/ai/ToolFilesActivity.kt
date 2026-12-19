@@ -2,10 +2,18 @@
 
 package com.android5.ai
 
+import com.android5.ai.ui.theme.ThemeTonalButton
+
 import android.os.Bundle
 import android.text.format.DateUtils
 import android.text.format.Formatter
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
+import androidx.compose.material.icons.rounded.CreateNewFolder
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.BorderStroke
@@ -121,17 +129,29 @@ private fun ToolFilesScreen(initialFile: String?, onBack: () -> Unit) {
     val resources = androidx.compose.ui.platform.LocalResources.current
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
-    var entries by remember { mutableStateOf<List<ToolFiles.Entry>>(emptyList()) }
+    var entries by remember { mutableStateOf<List<ManagedFiles.Entry>>(emptyList()) }
     var loading by remember { mutableStateOf(true) }
     var busy by remember { mutableStateOf(false) }
     var loadFailed by remember { mutableStateOf(false) }
-    var previewing by remember { mutableStateOf(initialFile?.takeIf { it.isNotBlank() }) }
+    var folder by rememberSaveable { mutableStateOf(ManagedFiles.WORKSPACE) }
+    var editing by remember { mutableStateOf<ManagedFiles.Entry?>(null) }
+    var creating by remember { mutableStateOf(false) }
+    var deleting by remember { mutableStateOf<String?>(null) }
+    var name by remember { mutableStateOf("") }
+    fun manager() = ManagedFiles(ToolFiles.root(context), DeviceStorage.roots(context).firstOrNull())
+    fun navigate(path: String) { entries = emptyList(); loading = true; folder = path }
+    fun back() = ManagedFiles.parent(folder)?.let { navigate(it) } ?: onBack()
+    BackHandler(enabled = folder != ManagedFiles.WORKSPACE && !busy) {
+        ManagedFiles.parent(folder)?.let { navigate(it) } ?: navigate(ManagedFiles.WORKSPACE)
+    }
+    var previewing by remember { mutableStateOf(initialFile?.takeIf { it.isNotBlank() }?.let { if (it.startsWith("/")) it else "/workspace/$it" }) }
     var confirmClear by remember { mutableStateOf(false) }
 
     suspend fun refresh() {
         loading = true
         try {
-            entries = withContext(Dispatchers.IO) { ToolFiles.list(context) }
+            val path = folder
+            entries = withContext(Dispatchers.IO) { manager().list(path) }
             loadFailed = false
         } catch (e: CancellationException) { throw e }
         catch (_: Exception) { loadFailed = true }
@@ -149,7 +169,7 @@ private fun ToolFilesScreen(initialFile: String?, onBack: () -> Unit) {
             } finally { busy = false }
         }
     }
-    LaunchedEffect(Unit) { refresh() }
+    LaunchedEffect(folder) { refresh() }
 
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar) },
@@ -183,7 +203,7 @@ private fun ToolFilesScreen(initialFile: String?, onBack: () -> Unit) {
                     }
                 },
                 navigationIcon = {
-                    IconButton(shapes = ExpressiveIconButtonShapes, onClick = onBack) {
+                    IconButton(shapes = ExpressiveIconButtonShapes, onClick = { if (folder == ManagedFiles.SHARED) navigate(ManagedFiles.WORKSPACE) else back() }) {
                         Icon(
                             Icons.AutoMirrored.Rounded.ArrowBack,
                             contentDescription = stringResource(R.string.desc_back)
@@ -191,69 +211,122 @@ private fun ToolFilesScreen(initialFile: String?, onBack: () -> Unit) {
                     }
                 },
                 actions = {
-                    if (entries.isNotEmpty()) {
+                    IconButton(enabled = !busy, shapes = ExpressiveIconButtonShapes,
+                        onClick = { scope.launch { refresh() } }) {
+                        Icon(Icons.Rounded.Refresh, stringResource(R.string.file_refresh))
+                    }
+                    IconButton(enabled = !busy && !loading && !loadFailed, shapes = ExpressiveIconButtonShapes,
+                        onClick = { name = ""; creating = true }) {
+                        Icon(Icons.Rounded.CreateNewFolder, stringResource(R.string.file_new_folder))
+                    }
+                    if (folder == ManagedFiles.WORKSPACE && entries.isNotEmpty()) {
                         IconButton(enabled = !busy, shapes = ExpressiveIconButtonShapes, onClick = { confirmClear = true }) {
-                            Icon(
-                                Icons.Rounded.DeleteSweep,
-                                contentDescription = stringResource(R.string.desc_delete_all_files),
-                                tint = MaterialTheme.colorScheme.error
-                            )
+                            Icon(Icons.Rounded.DeleteSweep, stringResource(R.string.desc_delete_all_files),
+                                tint = MaterialTheme.colorScheme.error)
                         }
                     }
                 }
             )
         }
     ) { innerPadding ->
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-        ) {
-            if (loading && entries.isEmpty()) {
-                Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    LoadingIndicator(Modifier.size(48.dp))
-                    Text(stringResource(R.string.workspace_loading))
+        Column(Modifier.fillMaxSize().padding(innerPadding)) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                ThemeTonalButton(onClick = { navigate(ManagedFiles.WORKSPACE) },
+                    enabled = !busy && !loading && !ManagedFiles.isWorkspace(folder), modifier = Modifier.weight(1f)) {
+                    Text(stringResource(R.string.file_workspace_root))
                 }
-            } else if (loadFailed) {
-                Column(Modifier.align(Alignment.Center).padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    ExpressivePageHeader(stringResource(R.string.title_tool_files),
-                        stringResource(R.string.workspace_operation_failed), Icons.Rounded.ErrorOutline, isError = true)
-                    Spacer(Modifier.height(14.dp))
-                    FilledTonalButton(onClick = { scope.launch { refresh() } }) { Text(stringResource(R.string.btn_retry)) }
+                ThemeTonalButton(onClick = { navigate(ManagedFiles.SHARED) },
+                    enabled = !busy && !loading && ManagedFiles.isWorkspace(folder), modifier = Modifier.weight(1f)) {
+                    Text(stringResource(R.string.file_device_root))
                 }
-            } else if (entries.isEmpty()) {
-                EmptyToolFiles()
-            } else {
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize().wrapContentWidth(Alignment.CenterHorizontally).widthIn(max = 960.dp),
-                    contentPadding = PaddingValues(
-                        start = 16.dp,
-                        end = 16.dp,
-                        top = 4.dp,
-                        bottom = 24.dp
-                    ),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    item {
-                        ExpressivePageHeader(stringResource(R.string.title_tool_files),
-                            stringResource(R.string.workspace_summary, entries.size,
-                                Formatter.formatShortFileSize(context, entries.sumOf { it.size })), Icons.Rounded.FolderOpen)
-                        Spacer(Modifier.height(12.dp))
+            }
+            Surface(Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+                Row(Modifier.padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    if (ManagedFiles.parent(folder) != null) {
+                        IconButton(enabled = !busy, onClick = { ManagedFiles.parent(folder)?.let { navigate(it) } }) {
+                            Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.file_parent))
+                        }
                     }
-                    if (busy) item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
-                    items(entries, key = { it.relPath }) { entry ->
-                        ToolFileRow(
-                            entry = entry,
-                            onOpen = { previewing = entry.relPath },
-                            onDelete = {
-                                mutate { ToolFiles.delete(context, entry.relPath) }
-                            }
-                        )
+                    SelectionContainer {
+                        Text(folder, Modifier.padding(8.dp), style = MaterialTheme.typography.bodyMedium,
+                            fontFamily = FontFamily.Monospace)
+                    }
+                }
+            }
+            if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+            Box(Modifier.weight(1f).fillMaxWidth()) {
+                when {
+                    loading -> Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        LoadingIndicator(Modifier.size(48.dp))
+                        Text(stringResource(R.string.workspace_loading))
+                    }
+                    loadFailed -> Column(Modifier.align(Alignment.Center).padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(stringResource(if (!ManagedFiles.isWorkspace(folder) && !DeviceStorage.granted(context))
+                            R.string.file_storage_permission else R.string.workspace_operation_failed),
+                            textAlign = TextAlign.Center)
+                        Spacer(Modifier.height(14.dp))
+                        ThemeTonalButton(onClick = { scope.launch { refresh() } }) { Text(stringResource(R.string.btn_retry)) }
+                        if (!ManagedFiles.isWorkspace(folder) && !DeviceStorage.granted(context)) {
+                            ThemeTonalButton(onClick = {
+                                runCatching { context.startActivity(DeviceStorage.settingsIntent(context)) }
+                            }) { Text(stringResource(R.string.file_storage_settings)) }
+                        }
+                    }
+                    entries.isEmpty() -> EmptyToolFiles()
+                    else -> LazyColumn(
+                        modifier = Modifier.fillMaxSize().wrapContentWidth(Alignment.CenterHorizontally).widthIn(max = 960.dp),
+                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 24.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        item {
+                            Text(stringResource(R.string.file_folder_summary, entries.size,
+                                Formatter.formatShortFileSize(context, entries.sumOf { it.size })),
+                                style = MaterialTheme.typography.labelLarge)
+                        }
+                        items(entries, key = { it.path }) { entry ->
+                            ToolFileRow(entry, onOpen = {
+                                if (!busy) {
+                                    if (entry.directory) navigate(entry.path) else previewing = entry.path
+                                }
+                            }, onRename = { if (!busy) { name = entry.name; editing = entry } },
+                                onDelete = { if (!busy) deleting = entry.path })
+                        }
                     }
                 }
             }
         }
+    }
+
+    if (creating || editing != null) {
+        AlertDialog(
+            onDismissRequest = { creating = false; editing = null },
+            title = { Text(stringResource(if (creating) R.string.file_new_folder else R.string.file_rename)) },
+            text = { OutlinedTextField(value = name, onValueChange = { name = it }, singleLine = true,
+                label = { Text(stringResource(R.string.file_name)) }) },
+            confirmButton = {
+                TextButton(enabled = ManagedFiles.validName(name), onClick = {
+                    val entry = editing
+                    val current = folder
+                    val newName = name
+                    creating = false; editing = null
+                    mutate { if (entry != null) manager().rename(entry.path, newName) else manager().mkdir(current, newName) }
+                }) { Text(stringResource(R.string.file_save)) }
+            },
+            dismissButton = { TextButton(onClick = { creating = false; editing = null }) { Text(stringResource(R.string.btn_cancel)) } }
+        )
+    }
+    deleting?.let { path ->
+        AlertDialog(onDismissRequest = { deleting = null },
+            title = { Text(stringResource(R.string.file_confirm_delete)) },
+            text = { Text(stringResource(R.string.file_delete_message, path)) },
+            confirmButton = { TextButton(onClick = {
+                deleting = null
+                mutate { manager().delete(path) }
+            }) { Text(stringResource(R.string.desc_delete_file), color = MaterialTheme.colorScheme.error) } },
+            dismissButton = { TextButton(onClick = { deleting = null }) { Text(stringResource(R.string.btn_cancel)) } })
     }
 
     previewing?.let { relPath ->
@@ -262,7 +335,7 @@ private fun ToolFilesScreen(initialFile: String?, onBack: () -> Unit) {
             onDismiss = { previewing = null },
             onDelete = {
                 previewing = null
-                mutate { ToolFiles.delete(context, relPath) }
+                deleting = if (relPath.startsWith("/")) relPath else "/workspace/$relPath"
             }
         )
     }
@@ -342,8 +415,9 @@ private fun EmptyToolFiles() {
 
 @Composable
 private fun ToolFileRow(
-    entry: ToolFiles.Entry,
+    entry: ManagedFiles.Entry,
     onOpen: () -> Unit,
+    onRename: () -> Unit,
     onDelete: () -> Unit
 ) {
     val context = LocalContext.current
@@ -372,7 +446,7 @@ private fun ToolFileRow(
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
-                    Icons.Rounded.Description,
+                    if (entry.directory) Icons.Rounded.FolderOpen else Icons.Rounded.Description,
                     contentDescription = null,
                     modifier = Modifier.size(20.dp),
                     tint = MaterialTheme.colorScheme.primary
@@ -393,26 +467,16 @@ private fun ToolFileRow(
                 Spacer(Modifier.height(1.dp))
 
                 Text(
-                    text = if (entry.relPath == entry.name) {
-                        fileMeta(context, entry)
-                    } else {
-                        entry.relPath
-                    },
+                    text = if (entry.directory) stringResource(R.string.file_folder) else fileMeta(context, entry),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
+            }
 
-                if (entry.relPath != entry.name) {
-                    Text(
-                        fileMeta(context, entry),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
+            IconButton(onClick = onRename, modifier = Modifier.size(48.dp), shapes = ExpressiveIconButtonShapes) {
+                Icon(Icons.Rounded.Edit, stringResource(R.string.file_rename), modifier = Modifier.size(20.dp))
             }
 
             IconButton(
@@ -579,7 +643,7 @@ private fun FilePreviewDialog(
 
 private data class PreviewState(val exists: Boolean, val text: String?)
 
-private fun fileMeta(context: android.content.Context, entry: ToolFiles.Entry): String {
+private fun fileMeta(context: android.content.Context, entry: ManagedFiles.Entry): String {
     val size = Formatter.formatFileSize(context, entry.size)
     val whenText = DateUtils.getRelativeTimeSpanString(
         entry.modified,

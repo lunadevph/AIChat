@@ -1,5 +1,13 @@
 package com.android5.ai
 
+import com.android5.ai.ui.theme.LocalMiuixEnabled
+import top.yukonga.miuix.kmp.basic.Card as MiuixCard
+import top.yukonga.miuix.kmp.basic.SmallTopAppBar as MiuixSmallTopAppBar
+import top.yukonga.miuix.kmp.extra.SuperArrow as MiuixSuperArrow
+import top.yukonga.miuix.kmp.extra.SuperSwitch as MiuixSuperSwitch
+
+import com.android5.ai.ui.theme.ThemeActionButton
+
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
@@ -83,7 +91,16 @@ class SettingsActivity : ComponentActivity() {
 
                 Scaffold(
                     topBar = {
-                        TopAppBar(
+                        if (LocalMiuixEnabled.current) {
+                            MiuixSmallTopAppBar(
+                                title = stringResource(R.string.settings_title),
+                                navigationIcon = {
+                                    IconButton(onClick = { goBack() }, shapes = ExpressiveIconButtonShapes) {
+                                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.desc_back))
+                                    }
+                                }
+                            )
+                        } else TopAppBar(
                             colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
                             title = {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -265,6 +282,17 @@ fun SettingsGroupItem(
     trailingBadge: String? = null,
     onClick: () -> Unit
 ) {
+    if (LocalMiuixEnabled.current) {
+        MiuixCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 14.dp) {
+            MiuixSuperArrow(
+                title = title, summary = subtitle, rightText = trailingBadge,
+                leftAction = { Icon(icon, null, Modifier.size(22.dp), tint = badgeColor) },
+                onClick = onClick,
+                modifier = Modifier.semantics { role = Role.Button }
+            )
+        }
+        return
+    }
     Surface(
         onClick = onClick,
         shape = MaterialTheme.shapes.small,
@@ -331,6 +359,18 @@ fun SettingsSwitchRow(
     val onLabel = stringResource(R.string.desc_switch_on)
     val offLabel = stringResource(R.string.desc_switch_off)
 
+    if (LocalMiuixEnabled.current) {
+        MiuixCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 14.dp) {
+            MiuixSuperSwitch(
+                title = title, summary = subtitle, checked = checked,
+                onCheckedChange = onCheckedChange, enabled = enabled,
+                leftAction = { Icon(icon, null, Modifier.size(22.dp),
+                    tint = MaterialTheme.colorScheme.primary) },
+                modifier = Modifier.semantics { stateDescription = if (checked) onLabel else offLabel }
+            )
+        }
+        return
+    }
     Surface(
         checked = checked, onCheckedChange = onCheckedChange, enabled = enabled,
         shape = MaterialTheme.shapes.medium,
@@ -1102,7 +1142,7 @@ fun AISettingsSheet(settingsManager: SettingsManager, onDismiss: () -> Unit) {
 
             Spacer(Modifier.height(4.dp))
 
-            Button(
+            ThemeActionButton(
                 onClick = {
                     saveSettings()
                     onDismiss()

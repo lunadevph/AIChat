@@ -1,5 +1,8 @@
 package com.android5.ai
 
+import com.android5.ai.ui.theme.ThemeActionButton
+import com.android5.ai.ui.theme.ThemeTonalButton
+
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -141,7 +144,7 @@ fun CrashScreen(
                 isError = true
             )
 
-            Button(
+            ThemeActionButton(
                 onClick = onRestart,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
                 shapes = ExpressiveButtonShapes
@@ -150,7 +153,7 @@ fun CrashScreen(
                 Spacer(Modifier.width(8.dp))
                 Text(stringResource(R.string.crash_restart), style = MaterialTheme.typography.titleMediumEmphasized)
             }
-            FilledTonalButton(
+            ThemeTonalButton(
                 onClick = onCopy,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                 shapes = ExpressiveButtonShapes

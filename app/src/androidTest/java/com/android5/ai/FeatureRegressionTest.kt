@@ -274,9 +274,9 @@ class FeatureRegressionTest {
         try {
             settings.customInstructions = "fixture instructions"
             settings.streamingEnabled = false
-            settings.themeMode = "forest"
+            settings.themeMode = "miuix_dark"
             assertFalse(SettingsManager(context).streamingEnabled)
-            assertEquals("forest", SettingsManager(context).themeMode)
+            assertEquals("miuix_dark", SettingsManager(context).themeMode)
             assertTrue(BackupManager.export(context, uri, password, BackupManager.ExportOptions(false, false, false)))
             settings.customInstructions = "changed"
             settings.streamingEnabled = true
@@ -287,7 +287,7 @@ class FeatureRegressionTest {
             assertTrue(BackupManager.import(context, uri, password))
             assertEquals("fixture instructions", settings.customInstructions)
             assertFalse(settings.streamingEnabled)
-            assertEquals("forest", settings.themeMode)
+            assertEquals("miuix_dark", settings.themeMode)
         } finally {
             settings.customInstructions = old
             settings.streamingEnabled = oldStreaming

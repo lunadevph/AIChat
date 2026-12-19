@@ -1084,7 +1084,7 @@ class ChatViewModel(application: Application, private val settingsManager: Setti
                 catch (e: kotlinx.coroutines.CancellationException) { throw e }
                 catch (e: Exception) { AiTools.Run(call.function?.name.orEmpty(), false, "", e.message ?: "Invalid arguments") }
             runs += run
-            val filePath = run.label.takeIf { run.name in AiTools.fileTools && !it.startsWith("/") }
+            val filePath = run.label.takeIf { run.name in AiTools.fileTools && (!it.startsWith("/") || ManagedFiles.isWorkspace(it) || it.startsWith(ManagedFiles.SHARED + "/")) }
             bubble.update(ToolRun(run.name, run.label, run.ok, filePath,
                 callId = call.id, arguments = queued[index].arguments, result = run.result,
                 state = if (run.ok) "completed" else "failed", extraContent = call.extraContent,

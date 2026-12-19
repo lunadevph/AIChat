@@ -23,9 +23,13 @@ internal object ReplyImages {
         val linked = direct.replace(text) { markdown(it.groupValues[1]) }
         return workspaceImage.replace(linked) { match ->
             val path = match.groupValues[2]
-            val file = if (File(path).isAbsolute) File(path) else File(workspace, path)
+            val file = when {
+                ManagedFiles.isWorkspace(path) -> ManagedFiles(workspace, null).resolve(path) ?: return@replace match.value
+                File(path).isAbsolute -> File(path)
+                else -> File(workspace, path)
+            }
             val resolved = runCatching { file.canonicalFile }.getOrNull()
-            if (resolved != null && resolved.path.startsWith(workspace.absolutePath + File.separator) && resolved.isFile)
+            if (resolved != null && resolved.path.startsWith(workspace.canonicalPath + File.separator) && resolved.isFile)
                 match.groupValues[1] + android.net.Uri.fromFile(resolved) + ")"
             else match.value
         }

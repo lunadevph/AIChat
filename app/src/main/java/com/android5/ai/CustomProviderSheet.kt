@@ -1,5 +1,7 @@
 package com.android5.ai
 
+import com.android5.ai.ui.theme.ThemeActionButton
+
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -190,7 +192,7 @@ fun CustomProviderSheet(
             }
 
             Spacer(Modifier.height(4.dp))
-            Button(
+            ThemeActionButton(
                 onClick = {
                     focusManager.clearFocus()
                     save()

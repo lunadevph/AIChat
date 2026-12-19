@@ -242,6 +242,35 @@ class ScreenshotGalleryTest {
             text(R.string.crash_restart).assertIsDisplayed()
             capture("16-crash-recovery")
         }
+
+        // Exercise the actual theme switcher, not a separate demonstration UI.
+        ActivityScenario.launch(SettingsActivity::class.java).use {
+            text(R.string.settings_appearance_title).performScrollTo().performClick()
+            compose.onNodeWithTag("theme-family-miuix").performClick()
+            assertEquals("miuix", settings.themeMode)
+            compose.onNodeWithTag("appearance-options").performScrollToNode(hasTestTag("theme-mode-miuix_light"))
+            compose.onNodeWithTag("theme-mode-miuix_light").performClick()
+            assertEquals("miuix_light", settings.themeMode)
+            capture("17-miuix-appearance")
+        }
+        ActivityScenario.launch(SettingsActivity::class.java).use {
+            text(R.string.settings_title).assertIsDisplayed()
+            capture("18-miuix-settings")
+        }
+        settings.currentConversationId = first.id
+        ActivityScenario.launch(MainActivity::class.java).use {
+            compose.onNodeWithTag("chat-composer").assertIsDisplayed()
+            capture("19-miuix-chat-light")
+            action(R.string.menu_change_model).performClick()
+            text(R.string.menu_change_model).assertIsDisplayed()
+            capture("20-miuix-model-picker")
+        }
+        instrumentation.runOnMainSync { settings.themeMode = "miuix_dark" }
+        ActivityScenario.launch(MainActivity::class.java).use {
+            compose.onNodeWithTag("chat-composer").assertIsDisplayed()
+            capture("21-miuix-chat-dark")
+        }
+        instrumentation.runOnMainSync { settings.themeMode = "light" }
     }
 
     private fun createFixtureImage(file: File) {

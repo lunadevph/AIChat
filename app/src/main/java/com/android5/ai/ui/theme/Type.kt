@@ -49,7 +49,7 @@ private val BaseTypography = Typography(
     headlineMedium = TextStyle(
         fontFamily = GoogleSansRounded,
         fontWeight = FontWeight.Bold,
-        fontSize = 28.sp,
+        fontSize = 30.sp,
         lineHeight = 36.sp,
         letterSpacing = 0.sp
     ),
@@ -70,7 +70,7 @@ private val BaseTypography = Typography(
     titleMedium = TextStyle(
         fontFamily = GoogleSansRounded,
         fontWeight = FontWeight.SemiBold,
-        fontSize = 16.sp,
+        fontSize = 17.sp,
         lineHeight = 24.sp,
         letterSpacing = 0.15.sp
     ),

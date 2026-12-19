@@ -2,6 +2,8 @@
 
 package com.android5.ai
 
+import com.android5.ai.ui.theme.ThemeActionButton
+
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.layout.*
@@ -163,7 +165,7 @@ private fun KeyEditorDialog(settings: SettingsManager, provider: Providers.Info,
                 if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
                 message?.let { Text(it, style = MaterialTheme.typography.bodySmall,
                     color = if (failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary) }
-                Button(shapes = ExpressiveButtonShapes, enabled = !busy && key.isNotBlank(), modifier = Modifier.fillMaxWidth(), onClick = {
+                ThemeActionButton(shapes = ExpressiveButtonShapes, enabled = !busy && key.isNotBlank(), modifier = Modifier.fillMaxWidth(), onClick = {
                     busy = true; failed = false; message = null; visible = false
                     val candidate = key.trim()
                     scope.launch {

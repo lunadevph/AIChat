@@ -1,5 +1,7 @@
 package com.android5.ai
 
+import com.android5.ai.ui.theme.ThemeActionButton
+
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
@@ -318,7 +320,7 @@ fun SetupScreen(
         Spacer(modifier = Modifier.height(20.dp))
 
         val invalidKeyMsg = stringResource(R.string.error_invalid_key)
-        Button(
+        ThemeActionButton(
             onClick = {
                 focusManager.clearFocus()
                 scope.launch {

@@ -2,6 +2,9 @@
 
 package com.android5.ai
 
+import com.android5.ai.ui.theme.ThemeActionButton
+import com.android5.ai.ui.theme.ThemeTonalButton
+
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -75,11 +78,11 @@ fun BackupSettingsSheet(settings: SettingsManager, onDismiss: () -> Unit) {
                 Icons.Rounded.Image, includeImages, { if (!busy) { includeImages = it; settings.backupIncludeImages = it } }, enabled = !busy)
             SettingsSwitchRow(stringResource(R.string.backup_include_keys), stringResource(R.string.backup_include_keys_sub),
                 Icons.Rounded.Key, includeKeys, { if (!busy) { includeKeys = it; settings.backupIncludeKeys = it } }, enabled = !busy)
-            Button(shapes = com.android5.ai.ui.theme.ExpressiveButtonShapes, onClick = { export.launch("AIChat-${BuildConfig.BUILD_NUMBER}.ai") }, enabled = !busy,
+            ThemeActionButton(shapes = com.android5.ai.ui.theme.ExpressiveButtonShapes, onClick = { export.launch("AIChat-${BuildConfig.BUILD_NUMBER}.ai") }, enabled = !busy,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
                 Icon(Icons.Rounded.Upload, null); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.backup_export_button))
             }
-            FilledTonalButton(onClick = { restore.launch(arrayOf("*/*")) }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+            ThemeTonalButton(onClick = { restore.launch(arrayOf("*/*")) }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                 shapes = com.android5.ai.ui.theme.ExpressiveButtonShapes) {
                 Icon(Icons.Rounded.Restore, null); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.backup_restore_button))
             }

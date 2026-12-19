@@ -3,42 +3,89 @@ package com.android5.ai.ui.theme
 import android.app.Activity
 import android.content.ContextWrapper
 import android.os.Build
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CornerBasedShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
+import com.android5.ai.AppearanceOptions
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.theme.lightColorScheme as miuixLightColorScheme
+import top.yukonga.miuix.kmp.theme.darkColorScheme as miuixDarkColorScheme
+import top.yukonga.miuix.kmp.utils.G2RoundedCornerShape
 
 private val ExpressiveShapes = Shapes(
-    extraSmall = RoundedCornerShape(8.dp),
-    small = RoundedCornerShape(12.dp),
-    medium = RoundedCornerShape(18.dp),
-    large = RoundedCornerShape(28.dp),
-    extraLarge = RoundedCornerShape(36.dp),
+    extraSmall = RoundedCornerShape(12.dp),
+    small = RoundedCornerShape(16.dp),
+    medium = RoundedCornerShape(24.dp),
+    large = RoundedCornerShape(32.dp),
+    extraLarge = RoundedCornerShape(40.dp),
     largeIncreased = RoundedCornerShape(48.dp),
     extraLargeIncreased = RoundedCornerShape(56.dp),
     extraExtraLarge = RoundedCornerShape(64.dp)
 )
 
-val ExpressiveSheetShape = RoundedCornerShape(topStart = 36.dp, topEnd = 36.dp)
+// Actual continuous corners from Miuix, not an approximation.
+private val MiuixShapes = Shapes(
+    extraSmall = G2RoundedCornerShape(8.dp),
+    small = G2RoundedCornerShape(12.dp),
+    medium = G2RoundedCornerShape(16.dp),
+    large = G2RoundedCornerShape(20.dp),
+    extraLarge = G2RoundedCornerShape(28.dp),
+    largeIncreased = G2RoundedCornerShape(32.dp),
+    extraLargeIncreased = G2RoundedCornerShape(40.dp),
+    extraExtraLarge = G2RoundedCornerShape(48.dp)
+)
+
+internal val LocalMiuixEnabled = staticCompositionLocalOf { false }
+
+private val materialSheet = RoundedCornerShape(topStart = 40.dp, topEnd = 40.dp)
+private val miuixSheet = G2RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
+val ExpressiveSheetShape: CornerBasedShape
+    @Composable get() = if (LocalMiuixEnabled.current) miuixSheet else materialSheet
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
-val ExpressiveButtonShapes = ButtonShapes(
+private val materialButtons = ButtonShapes(
     shape = RoundedCornerShape(50),
     pressedShape = RoundedCornerShape(16.dp)
 )
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
-val ExpressiveIconButtonShapes = IconButtonShapes(
+private val miuixButtons = ButtonShapes(
+    shape = G2RoundedCornerShape(16.dp),
+    pressedShape = G2RoundedCornerShape(12.dp)
+)
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+val ExpressiveButtonShapes: ButtonShapes
+    @Composable get() = if (LocalMiuixEnabled.current) miuixButtons else materialButtons
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+private val materialIconButtons = IconButtonShapes(
     shape = CircleShape,
     pressedShape = RoundedCornerShape(20.dp)
 )
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+private val miuixIconButtons = IconButtonShapes(
+    shape = G2RoundedCornerShape(14.dp),
+    pressedShape = G2RoundedCornerShape(10.dp)
+)
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+val ExpressiveIconButtonShapes: IconButtonShapes
+    @Composable get() = if (LocalMiuixEnabled.current) miuixIconButtons else materialIconButtons
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -46,19 +93,16 @@ fun AIChatTheme(
     themeMode: String = "dynamic",
     content: @Composable () -> Unit
 ) {
-    // "light" is always light, "amoled" is always dark; "dynamic" follows the
-    // system light/dark setting (previously it was hard-coded to dark, so the
-    // "Dynamic (System)" option never respected a light system theme).
-    val darkTheme = when (themeMode) {
-        "light" -> false
-        "amoled", "midnight", "ocean", "forest" -> true
-        "sunset" -> false
-        else -> isSystemInDarkTheme()
-    }
+    val darkTheme = AppearanceOptions.isDark(themeMode, isSystemInDarkTheme())
     val useDynamic = themeMode == "dynamic"
     val isAmoled = themeMode == "amoled"
+    val isMiuix = AppearanceOptions.isMiuix(themeMode)
+    val miuixColors = remember(darkTheme) {
+        if (darkTheme) miuixDarkColorScheme() else miuixLightColorScheme()
+    }
 
     val colorScheme = when {
+        isMiuix -> miuixMaterialColors(miuixColors, darkTheme)
         isAmoled -> darkColorScheme(
             primary = ExpressivePrimary,
             onPrimary = ExpressiveOnPrimary,
@@ -145,11 +189,21 @@ fun AIChatTheme(
 
     MaterialExpressiveTheme(
         colorScheme = colorScheme,
-        motionScheme = MotionScheme.expressive(),
-        shapes = ExpressiveShapes,
-        typography = Typography,
-        content = content
-    )
+        motionScheme = if (isMiuix) MotionScheme.standard() else MotionScheme.expressive(),
+        shapes = if (isMiuix) MiuixShapes else ExpressiveShapes,
+        typography = if (isMiuix) MiuixTypography else Typography,
+    ) {
+        // Keep the same composition path across theme changes, including open
+        // sheets and chat drafts. In Material mode restore Material ripple.
+        val materialIndication = LocalIndication.current
+        MiuixTheme(colors = miuixColors) {
+            CompositionLocalProvider(
+                LocalMiuixEnabled provides isMiuix,
+                LocalIndication provides if (isMiuix) LocalIndication.current else materialIndication,
+                content = content
+            )
+        }
+    }
 }
 
 

@@ -1,2 +1,6 @@
-- Preview SVG artwork in assistant replies and display standalone links to JPEG, PNG, WebP, GIF, AVIF and SVG images.
-- See images returned by compatible providers and images linked from the chat workspace.
+- Redesigned the app with Material 3 Expressive colors, shapes, typography and controls.
+- Added light, dark and system Miuix themes powered by the real Miuix Compose library.
+- Added a folder-based tool file manager with previews, rename, new folders and confirmed deletion.
+- Browse shared device storage when Android file access is granted.
+- Use /workspace paths for assistant-generated files and keep physical shared-storage paths distinct.
+- Added automated theme and file manager regression tests and expanded screenshot coverage.

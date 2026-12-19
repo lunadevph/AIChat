@@ -56,7 +56,12 @@ object ToolFiles {
      * workspace.
      */
     fun resolve(context: Context, relPath: String): File? {
-        val cleaned = relPath.trim().replace('\\', '/').trimStart('/')
+        val raw = relPath.trim().replace('\\', '/')
+        if (raw.startsWith("/")) {
+            val manager = ManagedFiles(root(context), DeviceStorage.roots(context).firstOrNull())
+            return manager.resolve(raw)?.takeIf { raw != ManagedFiles.WORKSPACE && raw != ManagedFiles.SHARED }
+        }
+        val cleaned = raw
         if (cleaned.isEmpty()) return null
         val rootPath = root(context).canonicalFile.path
         val target = File(root(context), cleaned).canonicalFile
@@ -82,6 +87,7 @@ object ToolFiles {
     }
 
     fun delete(context: Context, relPath: String): Boolean {
+        if (relPath.startsWith("/") && !ManagedFiles.isWorkspace(relPath)) return false
         val file = resolve(context, relPath) ?: return false
         return try {
             deleteEntry(file)

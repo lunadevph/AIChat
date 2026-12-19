@@ -2,6 +2,9 @@
 
 package com.android5.ai
 
+import com.android5.ai.ui.theme.ThemeActionButton
+import com.android5.ai.ui.theme.ThemeTonalButton
+
 import android.content.Intent
 import android.os.Bundle
 import android.text.format.Formatter
@@ -208,7 +211,7 @@ private fun UpdatesScreen(settings: SettingsManager, onBack: () -> Unit) {
                             Text(stringResource(R.string.updates_last_checked, it), style = MaterialTheme.typography.labelMedium)
                         }
                         if (state != UpdateState.Checking && !downloading) {
-                            FilledTonalButton(onClick = { attempt++ }, modifier = Modifier.fillMaxWidth(), shapes = com.android5.ai.ui.theme.ExpressiveButtonShapes) {
+                            ThemeTonalButton(onClick = { attempt++ }, modifier = Modifier.fillMaxWidth(), shapes = com.android5.ai.ui.theme.ExpressiveButtonShapes) {
                                 Icon(Icons.Rounded.Refresh, null, Modifier.size(18.dp))
                                 Spacer(Modifier.width(8.dp))
                                 Text(stringResource(R.string.btn_check_again))
@@ -238,7 +241,7 @@ private fun UpdatesScreen(settings: SettingsManager, onBack: () -> Unit) {
                             is DownloadState.Ready -> {
                                 if (!config.apkSha256.isNullOrBlank()) Text(stringResource(R.string.updates_download_verified),
                                     color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
-                                Button(shapes = com.android5.ai.ui.theme.ExpressiveButtonShapes, onClick = {
+                                ThemeActionButton(shapes = com.android5.ai.ui.theme.ExpressiveButtonShapes, onClick = {
                                     installerFailed = false
                                     try {
                                         context.startActivity(if (canInstall) UpdateInstaller.installIntent(context, current.file)
@@ -252,7 +255,7 @@ private fun UpdatesScreen(settings: SettingsManager, onBack: () -> Unit) {
                             }
                             else -> {
                                 if (current is DownloadState.Failed) Text(stringResource(R.string.updates_download_error), color = MaterialTheme.colorScheme.error)
-                                Button(shapes = com.android5.ai.ui.theme.ExpressiveButtonShapes, onClick = { beginDownload(config) }, enabled = !config.downloadUrl.isNullOrBlank(), modifier = Modifier.fillMaxWidth()) {
+                                ThemeActionButton(shapes = com.android5.ai.ui.theme.ExpressiveButtonShapes, onClick = { beginDownload(config) }, enabled = !config.downloadUrl.isNullOrBlank(), modifier = Modifier.fillMaxWidth()) {
                                     Icon(Icons.Rounded.Download, null); Spacer(Modifier.width(8.dp))
                                     Text(stringResource(if (current is DownloadState.Failed) R.string.updates_retry_download else R.string.btn_download_update))
                                 }
