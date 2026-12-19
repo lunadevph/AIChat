@@ -32,7 +32,11 @@ class McpSessionRegressionTest {
         val requests = mutableListOf<Observed>()
         val client = OkHttpClient.Builder().addInterceptor { chain ->
             val req = chain.request()
-            val rpc = req.body?.let { body -> JsonParser.parseString(Buffer().also { body.writeTo(it) }.readUtf8()).asJsonObject }
+            // OkHttp may attach a zero-length body to DELETE. Only parse JSON-RPC bodies.
+            val rpc = req.body?.let { body ->
+                Buffer().also { body.writeTo(it) }.readUtf8().takeIf { it.isNotBlank() }
+                    ?.let { JsonParser.parseString(it).asJsonObject }
+            }
             requests.add(Observed(req.method, rpc, req.header("Mcp-Session-Id"), req.header("MCP-Protocol-Version")))
             val method = rpc?.get("method")?.asString
             var type = "application/json"
