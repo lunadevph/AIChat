@@ -43,10 +43,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
@@ -157,7 +160,12 @@ fun ChatScreen(
     val scope = rememberCoroutineScope()
 
     val conversationId = viewModel.currentConversation?.id
-    var inputText by rememberSaveable(conversationId) { mutableStateOf("") }
+    val inputText = viewModel.draftFor(conversationId)
+    val composerFocus = remember { FocusRequester() }
+    var conversationSearch by rememberSaveable { mutableStateOf("") }
+    var renameId by rememberSaveable { mutableStateOf<String?>(null) }
+    var renameTitle by rememberSaveable { mutableStateOf("") }
+    var deleteId by rememberSaveable { mutableStateOf<String?>(null) }
     var followLatest by rememberSaveable(conversationId) { mutableStateOf(true) }
 
     val listState = rememberLazyListState()
@@ -173,6 +181,7 @@ fun ChatScreen(
     val resources = androidx.compose.ui.platform.LocalResources.current
     val context = LocalContext.current
     val webSearchDescription = stringResource(R.string.desc_web_search)
+    val modelPickerDescription = stringResource(R.string.menu_change_model)
     val updateAvailable = UpdateChecker.isUpdateAvailable(context)
     val listOffset = if (updateAvailable) 1 else 0
 
@@ -287,6 +296,31 @@ fun ChatScreen(
 
                     Spacer(Modifier.height(8.dp))
 
+                    OutlinedTextField(
+                        value = conversationSearch,
+                        onValueChange = { conversationSearch = it },
+                        modifier = Modifier.fillMaxWidth().testTag("conversation-search"),
+                        singleLine = true,
+                        shape = MaterialTheme.shapes.large,
+                        leadingIcon = { Icon(Icons.Rounded.Search, null) },
+                        placeholder = { Text(stringResource(R.string.chat_search_history)) },
+                        trailingIcon = if (conversationSearch.isNotEmpty()) {
+                            { IconButton(onClick = { conversationSearch = "" }) {
+                                Icon(Icons.Rounded.Clear, stringResource(R.string.chat_clear_search))
+                            } }
+                        } else null
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    val matchingChats = viewModel.conversations.filter {
+                        it.title.contains(conversationSearch.trim(), ignoreCase = true)
+                    }
+                    if (matchingChats.isEmpty()) {
+                        Text(stringResource(R.string.chat_no_matches),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.padding(12.dp))
+                    }
+
                     LazyColumn(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -294,7 +328,7 @@ fun ChatScreen(
                         verticalArrangement = Arrangement.spacedBy(6.dp),
                         contentPadding = PaddingValues(bottom = 12.dp)
                     ) {
-                        items(viewModel.conversations, key = { it.id }) { conv ->
+                        items(matchingChats, key = { it.id }) { conv ->
                             val selected =
                                 viewModel.currentConversation?.id == conv.id
 
@@ -373,24 +407,35 @@ fun ChatScreen(
                                         style = MaterialTheme.typography.bodyMedium
                                     )
 
-                                    // Every row shows this button. Hiding it for the open
-                                    // conversation made that row 28dp shorter than the
-                                    // rest (the 48dp button is what sets row height) and
-                                    // left the open chat as the one you could not delete.
-                                    IconButton(
-                                        onClick = {
-                                            viewModel.deleteConversation(conv)
-                                        },
-                                        shapes = ExpressiveIconButtonShapes,
-                                        modifier = Modifier.size(48.dp)
-                                    ) {
-                                        Icon(
-                                            Icons.Rounded.Close,
-                                            contentDescription = stringResource(R.string.desc_delete_conversation),
-                                            Modifier.size(18.dp),
-                                            tint = MaterialTheme.colorScheme.onSurfaceVariant
-                                                .copy(alpha = 0.7f)
-                                        )
+                                    // Keep destructive actions behind an explicit menu and confirmation.
+                                    Box {
+                                        var expanded by remember { mutableStateOf(false) }
+                                        IconButton(
+                                            onClick = { expanded = true },
+                                            shapes = ExpressiveIconButtonShapes,
+                                            modifier = Modifier.size(48.dp)
+                                        ) {
+                                            Icon(Icons.Rounded.MoreVert,
+                                                stringResource(R.string.chat_actions_for, conv.title))
+                                        }
+                                        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                                            DropdownMenuItem(
+                                                text = { Text(stringResource(R.string.chat_rename)) },
+                                                leadingIcon = { Icon(Icons.Rounded.Edit, null) },
+                                                onClick = {
+                                                    expanded = false
+                                                    renameId = conv.id
+                                                    renameTitle = conv.title
+                                                }
+                                            )
+                                            DropdownMenuItem(
+                                                text = { Text(stringResource(R.string.chat_delete)) },
+                                                leadingIcon = { Icon(Icons.Rounded.DeleteOutline, null) },
+                                                colors = MenuDefaults.itemColors(textColor = MaterialTheme.colorScheme.error,
+                                                    leadingIconColor = MaterialTheme.colorScheme.error),
+                                                onClick = { expanded = false; deleteId = conv.id }
+                                            )
+                                        }
                                     }
                                 }
                             }
@@ -400,6 +445,51 @@ fun ChatScreen(
             }
         }
     ) {
+        renameId?.let { id ->
+            AlertDialog(
+                onDismissRequest = { renameId = null },
+                icon = { Icon(Icons.Rounded.Edit, null) },
+                title = { Text(stringResource(R.string.chat_rename)) },
+                text = {
+                    OutlinedTextField(
+                        value = renameTitle,
+                        onValueChange = { renameTitle = it.take(120) },
+                        modifier = Modifier.testTag("conversation-rename"),
+                        singleLine = true,
+                        label = { Text(stringResource(R.string.chat_name)) },
+                        shape = MaterialTheme.shapes.medium
+                    )
+                },
+                confirmButton = {
+                    Button(onClick = { if (viewModel.renameConversation(id, renameTitle)) renameId = null },
+                        enabled = renameTitle.isNotBlank()) { Text(stringResource(R.string.chat_save)) }
+                },
+                dismissButton = { TextButton(onClick = { renameId = null }) {
+                    Text(stringResource(R.string.btn_cancel))
+                } }
+            )
+        }
+
+        deleteId?.let { id ->
+            val conversation = viewModel.conversations.firstOrNull { it.id == id }
+            if (conversation != null) {
+                AlertDialog(
+                    onDismissRequest = { deleteId = null },
+                    icon = { Icon(Icons.Rounded.DeleteOutline, null, tint = MaterialTheme.colorScheme.error) },
+                    title = { Text(stringResource(R.string.chat_delete_title)) },
+                    text = { Text(stringResource(R.string.chat_delete_message, conversation.title)) },
+                    confirmButton = { Button(
+                        onClick = { viewModel.deleteConversation(conversation); deleteId = null },
+                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error,
+                            contentColor = MaterialTheme.colorScheme.onError)
+                    ) { Text(stringResource(R.string.chat_delete)) } },
+                    dismissButton = { TextButton(onClick = { deleteId = null }) {
+                        Text(stringResource(R.string.btn_cancel))
+                    } }
+                )
+            }
+        }
+
         if (showClearConfirm) {
             AlertDialog(
                 onDismissRequest = {
@@ -495,6 +585,8 @@ fun ChatScreen(
                                 onClick = {
                                     showModelSheet = true
                                 },
+                                modifier = Modifier.heightIn(min = 48.dp)
+                                    .semantics { role = Role.Button; contentDescription = modelPickerDescription },
                                 shape = RoundedCornerShape(50),
                                 color = MaterialTheme.colorScheme.secondaryContainer,
                                 border = BorderStroke(
@@ -509,8 +601,8 @@ fun ChatScreen(
                                     modifier = Modifier.padding(
                                         start = 6.dp,
                                         end = 8.dp,
-                                        top = 4.dp,
-                                        bottom = 4.dp
+                                        top = 6.dp,
+                                        bottom = 6.dp
                                     )
                                 ) {
                                     Surface(
@@ -667,10 +759,11 @@ fun ChatScreen(
                         .padding(
                             horizontal = 12.dp,
                             vertical = 6.dp
-                        )
+                        ),
+                    horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Surface(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.widthIn(max = 760.dp).fillMaxWidth(),
                         shape = MaterialTheme.shapes.extraLarge,
                         color = MaterialTheme.colorScheme.surfaceContainerHigh,
                         border = BorderStroke(
@@ -743,9 +836,9 @@ fun ChatScreen(
                             OutlinedTextField(
                                 value = inputText,
                                 onValueChange = {
-                                    inputText = it
+                                    viewModel.updateDraft(conversationId, it)
                                 },
-                                modifier = Modifier.fillMaxWidth(),
+                                modifier = Modifier.fillMaxWidth().testTag("chat-composer").focusRequester(composerFocus),
                                 placeholder = {
                                     Text(
                                         stringResource(
@@ -814,7 +907,7 @@ fun ChatScreen(
                                                 onClick = {
                                                     if (canSend && viewModel.sendMessage(inputText, context)) {
                                                         followLatest = true
-                                                        inputText = ""
+                                                        viewModel.updateDraft(conversationId, "")
                                                     }
                                                 },
                                                 enabled = canSend
@@ -954,8 +1047,10 @@ fun ChatScreen(
                                         group.forEach { (title, prompt, icon) ->
                                             Surface(
                                                 onClick = {
-                                                    followLatest = true
-                                                    viewModel.sendMessage(prompt, context)
+                                                    // Starter prompts are editable before sending.
+                                                    viewModel.updateDraft(conversationId,
+                                                        if (inputText.isBlank()) prompt else inputText + "\n\n" + prompt)
+                                                    composerFocus.requestFocus()
                                                 },
                                                 modifier = Modifier.weight(1f).semantics { role = Role.Button },
                                                 shape = MaterialTheme.shapes.large,
@@ -1040,7 +1135,8 @@ fun ChatScreen(
                                 onRetry = if (message.id == lastMessage?.id && viewModel.messages.any { it.role == "user" })
                                     viewModel::regenerateLast else null,
                                 onEdit = { content ->
-                                    inputText = content
+                                    viewModel.updateDraft(conversationId, content)
+                                    composerFocus.requestFocus()
                                 }
                             )
                         }

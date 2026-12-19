@@ -50,8 +50,12 @@ Kotlin + Jetpack Compose (Material 3). See `README.md` for features and layout.
 - Run instrumentation on a disposable emulator using
   `./gradlew :app:connectedDebugAndroidTest -PnoBump`. Never use a personal app
   installation for backup/settings tests.
-- The debug workflow runs both suites and uploads their reports. For UI changes,
-  also preview the relevant screen on a narrow display and at increased font scale.
+- The debug workflow runs both suites and uploads their reports. It also has a
+  dedicated screenshot job that creates a PNG gallery from a fresh API 35
+  emulator using synthetic chat data. To generate the same gallery locally on
+  a disposable emulator, run `AI_CHAT_DISPOSABLE_EMULATOR=1 bash scripts/generate-screenshots.sh`.
+  Do not run this on an emulator with data you want to keep: it clears app data.
+  Preview UI changes at increased font scale as well.
 - Network calls to provider APIs should be exercised deliberately — the live APIs
   reject requests differently per provider (invalid keys, rate limits and
   account-level restrictions each surface as a different error).

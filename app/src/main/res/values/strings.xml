@@ -186,7 +186,7 @@
     <string name="desc_scroll_to_bottom">Scroll to bottom</string>
     <string name="desc_show_thoughts">Show thoughts</string>
     <string name="desc_hide_thoughts">Hide thoughts</string>
-    <string name="empty_suggestions_hint">Choose a starter prompt or type your own question.</string>
+    <string name="empty_suggestions_hint">Edit a starter prompt or type your own question.</string>
     <string name="btn_clear_text">Clear</string>
     <string name="btn_get_api_key">Get an API key</string>
     <string name="active_provider_format">Active: %1$s</string>
@@ -260,13 +260,13 @@
     <string name="desc_show_api_key">Show API key</string>
 
     <!-- Empty-state suggestions -->
-    <string name="suggestion_explain_title">⚡ Explain a complex concept simply</string>
+    <string name="suggestion_explain_title">Explain a concept</string>
     <string name="suggestion_explain_prompt">Explain quantum computing in simple terms with an everyday analogy.</string>
-    <string name="suggestion_debug_title">💻 Help me debug code</string>
+    <string name="suggestion_debug_title">Debug code</string>
     <string name="suggestion_debug_prompt">Help me find and fix common performance bottlenecks in Android Kotlin.</string>
-    <string name="suggestion_email_title">✍️ Draft a clear email</string>
+    <string name="suggestion_email_title">Draft an email</string>
     <string name="suggestion_email_prompt">Draft a polite and concise email requesting a project update.</string>
-    <string name="suggestion_ideas_title">💡 Brainstorm creative ideas</string>
+    <string name="suggestion_ideas_title">Brainstorm ideas</string>
     <string name="suggestion_ideas_prompt">Give me 5 creative ideas for a weekend coding project.</string>
 
     <string name="update_label_code">Code %1$s</string>
@@ -496,4 +496,14 @@
     <string name="diagnostics_title">Diagnostics</string>
     <string name="diagnostics_subtitle">Build status, release notes, backup and debug info</string>
     <string name="setup_existing_backup">Already have a backup?</string>
+    <string name="chat_search_history">Search conversations</string>
+    <string name="chat_clear_search">Clear search</string>
+    <string name="chat_no_matches">No matching conversations</string>
+    <string name="chat_actions_for">Actions for %1$s</string>
+    <string name="chat_rename">Rename conversation</string>
+    <string name="chat_name">Conversation name</string>
+    <string name="chat_save">Save</string>
+    <string name="chat_delete">Delete conversation</string>
+    <string name="chat_delete_title">Delete this conversation?</string>
+    <string name="chat_delete_message">“%1$s” and its messages will be permanently deleted.</string>
 </resources>

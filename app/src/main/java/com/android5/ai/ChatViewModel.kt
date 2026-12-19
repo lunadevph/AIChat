@@ -104,6 +104,16 @@ class ChatViewModel(application: Application, private val settingsManager: Setti
     val conversations = mutableStateListOf<Conversation>()
     var currentConversation by mutableStateOf<Conversation?>(null)
     
+    // Keep drafts per conversation in this ViewModel, including across activity
+    // recreation. Never write unsent text into the chat history or backups.
+    private val drafts = mutableStateMapOf<String, String>()
+    fun draftFor(id: String?): String = id?.let { drafts[it] }.orEmpty()
+    fun updateDraft(id: String?, text: String) {
+        if (id != null) {
+            if (text.isEmpty()) drafts.remove(id) else drafts[id] = text
+        }
+    }
+
     val messages = mutableStateListOf<Message>()
     var availableModels = mutableStateListOf<ModelInfo>()
     
@@ -175,13 +185,26 @@ class ChatViewModel(application: Application, private val settingsManager: Setti
         saveConversations()
     }
 
+    fun renameConversation(id: String, title: String): Boolean {
+        val clean = title.trim().take(120)
+        if (clean.isEmpty()) return false
+        val index = conversations.indexOfFirst { it.id == id }
+        if (index == -1 || !conversationStore.renameConversation(id, clean)) return false
+        conversations[index] = conversations[index].copy(title = clean)
+        if (currentConversation?.id == id) {
+            currentConversation = currentConversation?.copy(title = clean)
+        }
+        return true
+    }
+
     fun deleteConversation(conversation: Conversation) {
         if (currentConversation?.id == conversation.id) stopGeneration()
         val full = conversationStore.loadConversation(conversation.id)
         full?.messages?.forEach { msg ->
             msg.localImageUrl?.let { path -> File(path).takeIf { it.exists() }?.delete() }
         }
-        conversations.remove(conversation)
+        drafts.remove(conversation.id)
+        conversations.removeAll { it.id == conversation.id }
         conversationStore.deleteConversation(conversation.id)
         if (currentConversation?.id == conversation.id) {
             val next = conversations.firstOrNull()
@@ -192,12 +215,22 @@ class ChatViewModel(application: Application, private val settingsManager: Setti
 
     /** Provider whose catalog is currently held in [availableModels]. */
     private var modelsProvider: String? = null
+    private var modelFetchJob: Job? = null
 
     fun fetchModels() {
         val provider = settingsManager.selectedProvider
         val apiKey = settingsManager.apiKey
         val custom = settingsManager.customProviders
-        viewModelScope.launch {
+        // Seed the picker immediately (even offline), and keep only the latest
+        // fetch on provider changes or quick returns from Settings.
+        if (modelsProvider != provider || availableModels.isEmpty()) {
+            availableModels.clear()
+            availableModels.addAll(Providers.defaultModels(provider, custom).distinctBy { it.id }
+                .sortedBy { it.displayName })
+            modelsProvider = provider
+        }
+        modelFetchJob?.cancel()
+        modelFetchJob = viewModelScope.launch {
             val fetched = try {
                 if (provider == ChatGptOAuth.PROVIDER) {
                     ChatGptAuth.get(context).listModels()
@@ -210,13 +243,15 @@ class ChatViewModel(application: Application, private val settingsManager: Setti
                             anthropicVersion = Providers.ANTHROPIC_VERSION
                         )
                     } else {
-                        getApi().getModels(Providers.modelsUrl(provider, custom), "Bearer $apiKey")
+                        Providers.api(provider, custom).getModels(Providers.modelsUrl(provider, custom), "Bearer $apiKey")
                     }
                 } else {
-                    getApi().getModels(Providers.modelsUrl(provider, custom))
+                    Providers.api(provider, custom).getModels(Providers.modelsUrl(provider, custom))
                 }
                 response.data.orEmpty()
                 }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
             } catch (e: Exception) {
                 null
             }
@@ -1105,12 +1140,13 @@ class ChatViewModel(application: Application, private val settingsManager: Setti
                 if (title.isEmpty()) return@launch
 
                 val index = conversations.indexOfFirst { it.id == conv.id }
-                if (index == -1) return@launch
+                // Don't let a slow auto-title overwrite a title edited by the user.
+                if (index == -1 || conversations[index].title != conv.title) return@launch
+                if (!conversationStore.renameConversation(conv.id, title)) return@launch
                 val updatedConv = conversations[index].copy(title = title)
                 conversations[index] = updatedConv
                 if (currentConversation?.id == conv.id) currentConversation = updatedConv
-                val full = conversationStore.loadConversation(conv.id) ?: return@launch
-                conversationStore.saveConversation(full.copy(title = title))
+
             } catch (e: Exception) {}
         }
     }

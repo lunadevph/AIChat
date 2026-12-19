@@ -31,6 +31,23 @@ class FeatureRegressionTest {
         } finally { store.deleteConversation(conversation.id) }
     }
 
+    @Test fun renamingConversationPreservesMessagesAndLastUpdated() {
+        val store = ConversationStore(context)
+        val chat = Conversation(title = "Original", lastUpdated = 123L,
+            messages = listOf(Message(role = "user", content = "Keep this message")))
+        try {
+            store.saveConversation(chat)
+            assertTrue(store.renameConversation(chat.id, "Renamed"))
+            assertFalse(store.renameConversation(chat.id, " "))
+            assertEquals("Renamed", store.listConversations().single { it.id == chat.id }.title)
+            val restored = requireNotNull(store.loadConversation(chat.id))
+            assertEquals(123L, restored.lastUpdated)
+            assertEquals(chat.messages, restored.messages)
+            store.deleteConversation(chat.id)
+            assertFalse(store.renameConversation(chat.id, "Missing"))
+        } finally { store.deleteConversation(chat.id) }
+    }
+
     @Test fun embeddedAssistantImageIsStoredOnce() {
         val dir = File(context.cacheDir, "test-images-" + UUID.randomUUID())
         val png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a6t0AAAAASUVORK5CYII="
