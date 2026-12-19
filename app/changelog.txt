@@ -1,7 +1,7 @@
-- Redesigned the app with Material 3 Expressive colors, shapes, typography and controls.
-- Added light, dark and system Miuix themes powered by the real Miuix Compose library.
-- Added a folder-based tool file manager with previews, rename, new folders and confirmed deletion.
-- Browse shared device storage when Android file access is granted.
-- Use /workspace paths for assistant-generated files and keep physical shared-storage paths distinct.
-- Added automated theme and file manager regression tests and expanded screenshot coverage.
-- Android 8.0 or later is required by the Miuix UI library.
+- Restored the 1.1.8 Material chat bubble, composer, tool-card and drawer corner proportions.
+- Slimmed the model selector while preserving its accessible touch target.
+- Improved the native Miuix controls and retained the Material 3 Expressive themes.
+- Improved ChatGPT browser sign-in, verification and network timeout recovery.
+- Fixed the chat composer staying above the bottom after the keyboard closes.
+- Fixed the tool file manager getting stuck on Loading files when a directory finishes loading.
+- Added browser callback, keyboard dismissal and file browser regression coverage.
